@@ -72,6 +72,21 @@
     <Compile Include="Forms\EmployeeEditorForm.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="Forms\UserEditorForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\PasswordResetForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\RoleChangeForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\TopicEditorForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\CloseAppealForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Forms\PromptDialog.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <EmbeddedResource Include="Properties\Resources.resx">

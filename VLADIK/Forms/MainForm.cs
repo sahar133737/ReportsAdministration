@@ -14,6 +14,7 @@ namespace VLADIK.Forms
     public sealed class MainForm : Form
     {
         private readonly SessionContext _session;
+        private readonly AuthRepository _authRepository;
         private readonly DirectoryRepository _directoryRepository;
         private readonly AppealRepository _appealRepository;
         private readonly ReportExportService _reportExportService;
@@ -23,6 +24,8 @@ namespace VLADIK.Forms
         private readonly DataGridView _topicsGrid = new DataGridView();
         private readonly DataGridView _appealsGrid = new DataGridView();
         private readonly DataGridView _reportGrid = new DataGridView();
+        private readonly DataGridView _duplicatesGrid = new DataGridView();
+        private readonly DataGridView _usersGrid = new DataGridView();
         private readonly DataGridView _auditGrid = new DataGridView();
         private readonly DataGridView _appealHistoryGrid = new DataGridView();
         private readonly DataGridView _appealAttachmentsGrid = new DataGridView();
@@ -41,16 +44,42 @@ namespace VLADIK.Forms
         private readonly ComboBox _reportTypeBox = new ComboBox();
         private readonly DateTimePicker _reportFromDate = new DateTimePicker();
         private readonly DateTimePicker _reportToDate = new DateTimePicker();
+
+        private readonly MaskedTextBox _dupPhone = new MaskedTextBox("+7 (000) 000-00-00");
+        private readonly TextBox _dupEmail = new TextBox();
+        private readonly MaskedTextBox _dupPassport = new MaskedTextBox("0000 000000");
+        private readonly Button _dupSearchButton = new Button();
         private readonly Button _openAttachmentButton = new Button();
+        private readonly Button _usersRefreshButton = new Button();
+        private readonly Button _usersAddButton = new Button();
+        private readonly Button _usersResetPasswordButton = new Button();
+        private readonly Button _usersChangeRoleButton = new Button();
+        private readonly Button _usersToggleActiveButton = new Button();
+        private readonly Label _appealDetailTitle = new Label();
+        private readonly Label _appealDetailLine1 = new Label();
+        private readonly Label _appealDetailLine2 = new Label();
+        private readonly Label _appealDetailLine3 = new Label();
+        private readonly Label _appealDetailLine4 = new Label();
+        private readonly ComboBox _appealExecutorCombo = new ComboBox();
+        private readonly Button _btnAssignExecutor = new Button();
+        private readonly Button _btnSetInProgress = new Button();
+        private readonly Button _btnCloseAppeal = new Button();
+        private readonly Button _btnPrintAppealCard = new Button();
+        private int _currentAppealId;
+        private int _currentAssignedEmployeeId;
+        private const string OrgName = "Администрация Жуковского муниципального округа Брянской области";
+        private const string OrgAddress = "Брянская область, г. Жуковка";
+        private const string OrgPhone = "тел. +7 (48334) XX-XXX";
 
         private DataTable _appealsRaw = new DataTable();
         private DataTable _printReportTable = new DataTable();
         private string _printDocumentTitle = string.Empty;
         private string _activeReportKey = "summary";
 
-        public MainForm(SessionContext session, DirectoryRepository directoryRepository, AppealRepository appealRepository, ReportExportService reportExportService)
+        public MainForm(SessionContext session, AuthRepository authRepository, DirectoryRepository directoryRepository, AppealRepository appealRepository, ReportExportService reportExportService)
         {
             _session = session;
+            _authRepository = authRepository;
             _directoryRepository = directoryRepository;
             _appealRepository = appealRepository;
             _reportExportService = reportExportService;
@@ -105,6 +134,11 @@ namespace VLADIK.Forms
             sideMenu.Controls.Add(CreateMenuButton("Граждане", () => SwitchModule("CITIZENS")));
             sideMenu.Controls.Add(CreateMenuButton("Обращения", () => SwitchModule("APPEALS")));
             sideMenu.Controls.Add(CreateMenuButton("Главное меню", () => SwitchModule("DASHBOARD")));
+            sideMenu.Controls.Add(CreateMenuButton("Дубли", () => SwitchModule("DUPLICATES")));
+            if (_session.IsAdmin)
+            {
+                sideMenu.Controls.Add(CreateMenuButton("Пользователи", () => SwitchModule("USERS")));
+            }
             sideMenu.Controls.Add(title);
             return sideMenu;
         }
@@ -156,6 +190,11 @@ namespace VLADIK.Forms
             _contentTabs.TabPages.Add(CreateReportsPage());
             _contentTabs.TabPages.Add(CreateAuditPage());
             _contentTabs.TabPages.Add(CreateAppealCardPage());
+            _contentTabs.TabPages.Add(CreateDuplicatesPage());
+            if (_session.IsAdmin)
+            {
+                _contentTabs.TabPages.Add(CreateUsersPage());
+            }
 
             content.Controls.Add(_contentTabs);
             return content;
@@ -283,6 +322,14 @@ namespace VLADIK.Forms
             _statusFilter.SelectedIndexChanged += (s, e) => ApplyAppealsFilter();
             panel.Controls.Add(_statusFilter);
 
+            _appealsGrid.SelectionChanged += (s, e) =>
+            {
+                if (_contentTabs.SelectedTab != null && _contentTabs.SelectedTab.Name == "APPEAL_CARD")
+                {
+                    LoadAppealCardFromSelection();
+                }
+            };
+
             page.Controls.Add(_appealsGrid);
             page.Controls.Add(panel);
             return page;
@@ -299,6 +346,7 @@ namespace VLADIK.Forms
             _reportTypeBox.Items.Add(new ReportOption("department", "3. Нагрузка по отделам"));
             _reportTypeBox.Items.Add(new ReportOption("overdue", "4. Детализация просроченных обращений"));
             _reportTypeBox.Items.Add(new ReportOption("trend", "5. Помесячная динамика"));
+            _reportTypeBox.Items.Add(new ReportOption("journal", "6. Журнал регистрации обращений"));
             _reportTypeBox.SelectedIndex = 0;
 
             _reportFromDate.Format = DateTimePickerFormat.Short;
@@ -338,6 +386,114 @@ namespace VLADIK.Forms
             ConfigureGrid(_appealHistoryGrid);
             ConfigureGrid(_appealAttachmentsGrid);
 
+            _appealDetailTitle.Font = new Font("Segoe UI", 12f, FontStyle.Bold);
+            _appealDetailTitle.AutoSize = false;
+            _appealDetailTitle.Width = 720;
+
+            _appealDetailLine1.AutoSize = false;
+            _appealDetailLine1.Width = 720;
+            _appealDetailLine2.AutoSize = false;
+            _appealDetailLine2.Width = 720;
+            _appealDetailLine3.AutoSize = false;
+            _appealDetailLine3.Width = 720;
+            _appealDetailLine4.AutoSize = false;
+            _appealDetailLine4.Width = 720;
+
+            _appealExecutorCombo.DropDownStyle = ComboBoxStyle.DropDownList;
+            _appealExecutorCombo.Width = 300;
+
+            _btnAssignExecutor.Text = "Назначить исполнителя";
+            _btnSetInProgress.Text = "В работу";
+            _btnCloseAppeal.Text = "Закрыть с ответом";
+            _btnAssignExecutor.Height = 34;
+            _btnSetInProgress.Height = 34;
+            _btnCloseAppeal.Height = 34;
+
+            _btnAssignExecutor.FlatStyle = FlatStyle.Flat;
+            _btnSetInProgress.FlatStyle = FlatStyle.Flat;
+            _btnCloseAppeal.FlatStyle = FlatStyle.Flat;
+
+            _btnAssignExecutor.BackColor = Color.FromArgb(59, 130, 246);
+            _btnAssignExecutor.ForeColor = Color.White;
+            _btnSetInProgress.BackColor = Color.FromArgb(59, 130, 246);
+            _btnSetInProgress.ForeColor = Color.White;
+            _btnCloseAppeal.BackColor = Color.FromArgb(244, 63, 94);
+            _btnCloseAppeal.ForeColor = Color.White;
+            _btnPrintAppealCard.Height = 34;
+            _btnPrintAppealCard.FlatStyle = FlatStyle.Flat;
+            _btnPrintAppealCard.BackColor = Color.FromArgb(99, 102, 241);
+            _btnPrintAppealCard.ForeColor = Color.White;
+            _btnPrintAppealCard.Text = "Печать карточки";
+
+            _btnAssignExecutor.Click += (s, e) =>
+            {
+                if (_currentAppealId <= 0) return;
+                if (_appealExecutorCombo.SelectedValue == null) return;
+                var employeeId = Convert.ToInt32(_appealExecutorCombo.SelectedValue);
+                ExecuteSafely(() =>
+                {
+                    _appealRepository.AssignAppealToEmployee(_currentAppealId, employeeId, _session.UserId);
+                    LoadAppealCardFromSelection();
+                    LoadDashboard();
+                });
+            };
+
+            _btnSetInProgress.Click += (s, e) =>
+            {
+                if (_currentAppealId <= 0) return;
+                ExecuteSafely(() =>
+                {
+                    var comment = PromptDialog.Show("Комментарий", "Краткий комментарий (необязательно)");
+                    _appealRepository.ChangeAppealStatus(_currentAppealId, "IN_PROGRESS", comment, _session.UserId);
+                    LoadAppealCardFromSelection();
+                    BuildSummary(false);
+                    LoadDashboard();
+                });
+            };
+
+            _btnCloseAppeal.Click += (s, e) =>
+            {
+                if (_currentAppealId <= 0) return;
+                var signedById = _appealExecutorCombo.SelectedValue != null
+                    ? Convert.ToInt32(_appealExecutorCombo.SelectedValue)
+                    : _currentAssignedEmployeeId;
+
+                if (signedById <= 0)
+                {
+                    MessageBox.Show("Не выбран исполнитель для подписи ответа.", "Закрытие обращения", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                using (var dialog = new CloseAppealForm())
+                {
+                    if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                    ExecuteSafely(() =>
+                    {
+                        var responseNumber = string.IsNullOrWhiteSpace(dialog.ResponseNumber)
+                            ? $"OUT-{DateTime.Now:yyyyMMddHHmmss}"
+                            : dialog.ResponseNumber.Trim();
+
+                        _appealRepository.CloseAppeal(
+                            _currentAppealId,
+                            responseNumber,
+                            DateTime.Today,
+                            dialog.ResponseText,
+                            signedById,
+                            _session.UserId);
+
+                        LoadAppealCardFromSelection();
+                        BuildSummary(false);
+                        LoadDashboard();
+                    });
+                }
+            };
+
+            _btnPrintAppealCard.Click += (s, e) =>
+            {
+                if (_currentAppealId <= 0) return;
+                PrintAppealCard();
+            };
+
             var split = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal, SplitterDistance = 270 };
             split.Panel1.Controls.Add(_appealHistoryGrid);
             split.Panel2.Controls.Add(_appealAttachmentsGrid);
@@ -350,9 +506,193 @@ namespace VLADIK.Forms
                 CreateFlatButton("Добавить вложение", (s, e) => AddAttachmentToSelectedAppeal(), 150),
                 _openAttachmentButton);
 
+            var detailsLeft = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                FlowDirection = FlowDirection.TopDown,
+                WrapContents = false,
+                Padding = new Padding(12, 12, 6, 12),
+                BackColor = Color.White
+            };
+            detailsLeft.Controls.Add(_appealDetailTitle);
+            detailsLeft.Controls.Add(_appealDetailLine1);
+            detailsLeft.Controls.Add(_appealDetailLine2);
+            detailsLeft.Controls.Add(_appealDetailLine3);
+            detailsLeft.Controls.Add(_appealDetailLine4);
+
+            var detailsRight = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                FlowDirection = FlowDirection.TopDown,
+                WrapContents = false,
+                Padding = new Padding(6, 12, 12, 12),
+                BackColor = Color.White
+            };
+            detailsRight.Controls.Add(new Label { Text = "Исполнитель", AutoSize = true, Font = new Font("Segoe UI", 9f) });
+            detailsRight.Controls.Add(_appealExecutorCombo);
+            detailsRight.Controls.Add(_btnAssignExecutor);
+            detailsRight.Controls.Add(_btnSetInProgress);
+            detailsRight.Controls.Add(_btnCloseAppeal);
+            detailsRight.Controls.Add(_btnPrintAppealCard);
+
+            var detailsPanel = new TableLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                Height = 170,
+                ColumnCount = 2,
+                BackColor = Color.White
+            };
+            detailsPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 60f));
+            detailsPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 40f));
+            detailsPanel.Controls.Add(detailsLeft, 0, 0);
+            detailsPanel.Controls.Add(detailsRight, 1, 0);
+
             page.Controls.Add(split);
             page.Controls.Add(panel);
+            page.Controls.Add(detailsPanel);
             return page;
+        }
+
+        private TabPage CreateDuplicatesPage()
+        {
+            var page = NewPage("DUPLICATES");
+            ConfigureGrid(_duplicatesGrid);
+
+            var panel = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                Height = 56,
+                BackColor = Color.White,
+                Padding = new Padding(8, 6, 8, 6)
+            };
+
+            _dupSearchButton.Text = "Найти дубли";
+            _dupSearchButton.Width = 140;
+            _dupSearchButton.Height = 30;
+
+            var lblPhone = new Label { Text = "Телефон", AutoSize = true, Padding = new Padding(0, 8, 0, 0) };
+            var lblEmail = new Label { Text = "Email", AutoSize = true, Padding = new Padding(0, 8, 0, 0) };
+            var lblPassport = new Label { Text = "Паспорт", AutoSize = true, Padding = new Padding(0, 8, 0, 0) };
+
+            _dupPhone.Width = 180;
+            _dupEmail.Width = 220;
+            _dupPassport.Width = 140;
+
+            panel.Controls.Add(lblPhone);
+            panel.Controls.Add(_dupPhone);
+            panel.Controls.Add(lblEmail);
+            panel.Controls.Add(_dupEmail);
+            panel.Controls.Add(lblPassport);
+            panel.Controls.Add(_dupPassport);
+            panel.Controls.Add(_dupSearchButton);
+
+            _dupSearchButton.Click += (s, e) =>
+            {
+                ExecuteSafely(() =>
+                {
+                    var phone = _dupPhone.Text;
+                    var email = _dupEmail.Text;
+                    var passport = _dupPassport.Text;
+                    var table = _directoryRepository.FindCitizenDuplicates(phone, email, passport, null);
+                    _duplicatesGrid.DataSource = table;
+                    ApplyGridLocalization();
+                });
+            };
+
+            page.Controls.Add(_duplicatesGrid);
+            page.Controls.Add(panel);
+            return page;
+        }
+
+        private TabPage CreateUsersPage()
+        {
+            var page = NewPage("USERS");
+            ConfigureGrid(_usersGrid);
+
+            _usersRefreshButton.Text = "Обновить";
+            _usersRefreshButton.Width = 120;
+            _usersResetPasswordButton.Text = "Сброс пароля";
+            _usersResetPasswordButton.Width = 140;
+            _usersChangeRoleButton.Text = "Сменить роль";
+            _usersChangeRoleButton.Width = 130;
+            _usersToggleActiveButton.Text = "Актив/блок";
+            _usersToggleActiveButton.Width = 120;
+            _usersAddButton.Text = "Новый пользователь";
+            _usersAddButton.Width = 160;
+
+            var panel = CreateToolbar(
+                _usersRefreshButton,
+                _usersAddButton,
+                _usersResetPasswordButton,
+                _usersChangeRoleButton,
+                _usersToggleActiveButton);
+
+            _usersRefreshButton.Click += (s, e) => LoadUsers();
+            _usersAddButton.Click += (s, e) =>
+            {
+                using (var dialog = new UserEditorForm())
+                {
+                    if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                    ExecuteSafely(() =>
+                    {
+                        _authRepository.CreateUser(dialog.Login, dialog.Password, dialog.RoleCode, _session.UserId);
+                        LoadUsers();
+                    });
+                }
+            };
+
+            _usersResetPasswordButton.Click += (s, e) =>
+            {
+                if (_usersGrid.CurrentRow == null) return;
+                var userId = Convert.ToInt32(_usersGrid.CurrentRow.Cells["UserId"].Value);
+                using (var dialog = new PasswordResetForm())
+                {
+                    if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                    ExecuteSafely(() =>
+                    {
+                        _authRepository.ResetUserPassword(userId, dialog.NewPassword, _session.UserId);
+                        LoadUsers();
+                    });
+                }
+            };
+
+            _usersChangeRoleButton.Click += (s, e) =>
+            {
+                if (_usersGrid.CurrentRow == null) return;
+                var userId = Convert.ToInt32(_usersGrid.CurrentRow.Cells["UserId"].Value);
+                using (var dialog = new RoleChangeForm())
+                {
+                    if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                    ExecuteSafely(() =>
+                    {
+                        _authRepository.SetUserRole(userId, dialog.RoleCode, _session.UserId);
+                        LoadUsers();
+                    });
+                }
+            };
+
+            _usersToggleActiveButton.Click += (s, e) =>
+            {
+                if (_usersGrid.CurrentRow == null) return;
+                var userId = Convert.ToInt32(_usersGrid.CurrentRow.Cells["UserId"].Value);
+                var isActive = Convert.ToBoolean(_usersGrid.CurrentRow.Cells["IsActive"].Value);
+                ExecuteSafely(() =>
+                {
+                    _authRepository.SetUserActive(userId, !isActive, _session.UserId);
+                    LoadUsers();
+                });
+            };
+
+            page.Controls.Add(_usersGrid);
+            page.Controls.Add(panel);
+            return page;
+        }
+
+        private void LoadUsers()
+        {
+            if (!_session.IsAdmin) return;
+            _usersGrid.DataSource = _authRepository.GetUsersWithRoles();
+            ApplyGridLocalization();
         }
 
         private static FlowLayoutPanel CreateToolbar(params Control[] controls)
@@ -360,9 +700,11 @@ namespace VLADIK.Forms
             var panel = new FlowLayoutPanel
             {
                 Dock = DockStyle.Top,
-                Height = 46,
+                Height = 56,
                 BackColor = Color.White,
-                Padding = new Padding(8, 6, 8, 6)
+                Padding = new Padding(8, 10, 8, 8),
+                WrapContents = false,
+                AutoScroll = true
             };
 
             foreach (var control in controls)
@@ -487,6 +829,7 @@ namespace VLADIK.Forms
             LoadAppeals();
             BuildSummary(false);
             LoadAudit();
+            if (_session.IsAdmin) LoadUsers();
             ApplyGridLocalization();
             LoadDashboard();
         }
@@ -525,7 +868,7 @@ namespace VLADIK.Forms
                 try
                 {
                     LoadAppeals();
-                    BuildSummary();
+                    BuildSummary(false);
                     LoadDashboard();
                 }
                 catch
@@ -608,6 +951,8 @@ namespace VLADIK.Forms
                 ("DepartmentName", "Отдел"),
                 ("ClosedAppeals", "Закрыто"),
                 ("OverdueAppeals", "Просрочено"),
+                ("StatusName", "Статус"),
+                ("IsOverdue", "Просрочено"),
                 ("CitizenFullName", "Заявитель"),
                 ("ReceivedDate", "Дата обращения"),
                 ("DueDate", "Срок"),
@@ -630,12 +975,28 @@ namespace VLADIK.Forms
                 ("FileName", "Файл"),
                 ("FilePath", "Путь"),
                 ("UploadedAt", "Загружено"));
+            ApplyHeaders(_duplicatesGrid,
+                ("LastName", "Фамилия"),
+                ("FirstName", "Имя"),
+                ("MiddleName", "Отчество"),
+                ("Address", "Адрес"),
+                ("Phone", "Телефон"),
+                ("Email", "Email"),
+                ("BirthDate", "Дата рождения"),
+                ("PassportNumber", "Паспорт"));
+            ApplyHeaders(_usersGrid,
+                ("Login", "Логин"),
+                ("RoleCode", "Роль"),
+                ("IsActive", "Активен"),
+                ("CreatedAt", "Создан"));
 
             HideIdColumns(_citizensGrid);
             HideIdColumns(_employeesGrid);
             HideIdColumns(_topicsGrid);
             HideIdColumns(_appealsGrid);
             HideIdColumns(_appealAttachmentsGrid);
+            HideIdColumns(_duplicatesGrid);
+            HideIdColumns(_usersGrid);
         }
 
         private static void ApplyHeaders(DataGridView grid, params (string key, string title)[] headers)
@@ -667,6 +1028,27 @@ namespace VLADIK.Forms
                 using (var dialog = new CitizenEditorForm("Новый гражданин"))
                 {
                     if (dialog.ShowDialog(this) != DialogResult.OK) return;
+
+                    var duplicates = _directoryRepository.FindCitizenDuplicates(
+                        dialog.Phone,
+                        dialog.Email,
+                        dialog.PassportNumber,
+                        null);
+                    if (duplicates.Rows.Count > 0)
+                    {
+                        var first = duplicates.Rows[0];
+                        var dupFullName = Convert.ToString(first["FullName"]);
+                        var dupAddress = Convert.ToString(first["Address"]);
+                        var msg = "Похоже, что такой гражданин уже существует.\n\n" +
+                                  "Совпадение: " + dupFullName + "\n" +
+                                  "Адрес: " + dupAddress + "\n\n" +
+                                  "Создать новую запись всё равно?";
+                        if (MessageBox.Show(msg, "Контроль дублей", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+                        {
+                            return;
+                        }
+                    }
+
                     _directoryRepository.AddCitizen(
                         dialog.LastName,
                         dialog.FirstName,
@@ -703,6 +1085,26 @@ namespace VLADIK.Forms
                         _citizensGrid.CurrentRow.Cells["BirthDate"].Value == DBNull.Value ? (DateTime?)null : Convert.ToDateTime(_citizensGrid.CurrentRow.Cells["BirthDate"].Value),
                         Convert.ToString(_citizensGrid.CurrentRow.Cells["PassportNumber"].Value));
                     if (dialog.ShowDialog(this) != DialogResult.OK) return;
+
+                    var duplicates = _directoryRepository.FindCitizenDuplicates(
+                        dialog.Phone,
+                        dialog.Email,
+                        dialog.PassportNumber,
+                        citizenId);
+                    if (duplicates.Rows.Count > 0)
+                    {
+                        var first = duplicates.Rows[0];
+                        var dupFullName = Convert.ToString(first["FullName"]);
+                        var dupAddress = Convert.ToString(first["Address"]);
+                        var msg = "Возможное совпадение с другим гражданином.\n\n" +
+                                  "Совпадение: " + dupFullName + "\n" +
+                                  "Адрес: " + dupAddress + "\n\n" +
+                                  "Сохранить изменения всё равно?";
+                        if (MessageBox.Show(msg, "Контроль дублей", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+                        {
+                            return;
+                        }
+                    }
 
                     _directoryRepository.UpdateCitizen(
                         citizenId,
@@ -812,26 +1214,35 @@ namespace VLADIK.Forms
 
         private void AddTopic()
         {
-            var name = PromptDialog.Show("Новая тема обращения", "Название темы");
-            if (string.IsNullOrWhiteSpace(name)) return;
-            _directoryRepository.AddTopic(name, 30, _session.UserId);
-            _topicsGrid.DataSource = _directoryRepository.GetTopics();
-            ApplyGridLocalization();
+            using (var dialog = new TopicEditorForm("Новая тема обращения", string.Empty, 30))
+            {
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                ExecuteSafely(() =>
+                {
+                    _directoryRepository.AddTopic(dialog.TopicName, dialog.DueDays, _session.UserId);
+                    _topicsGrid.DataSource = _directoryRepository.GetTopics();
+                    ApplyGridLocalization();
+                });
+            }
         }
 
         private void UpdateTopic()
         {
             if (_topicsGrid.CurrentRow == null) return;
             var topicId = Convert.ToInt32(_topicsGrid.CurrentRow.Cells["TopicId"].Value);
-            var name = PromptDialog.Show("Редактирование темы", "Название темы");
-            if (string.IsNullOrWhiteSpace(name)) return;
-            var dueDaysText = PromptDialog.Show("Редактирование темы", "Срок по умолчанию (дни)");
-            var dueDays = 30;
-            int.TryParse(dueDaysText, out dueDays);
-            if (dueDays <= 0) dueDays = 30;
-            _directoryRepository.UpdateTopic(topicId, name, dueDays, _session.UserId);
-            _topicsGrid.DataSource = _directoryRepository.GetTopics();
-            ApplyGridLocalization();
+            var existingName = Convert.ToString(_topicsGrid.CurrentRow.Cells["Name"].Value);
+            var existingDue = Convert.ToInt32(_topicsGrid.CurrentRow.Cells["DefaultDueDays"].Value);
+
+            using (var dialog = new TopicEditorForm("Редактирование темы", existingName, existingDue))
+            {
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                ExecuteSafely(() =>
+                {
+                    _directoryRepository.UpdateTopic(topicId, dialog.TopicName, dialog.DueDays, _session.UserId);
+                    _topicsGrid.DataSource = _directoryRepository.GetTopics();
+                    ApplyGridLocalization();
+                });
+            }
         }
 
         private void DeleteTopic()
@@ -942,6 +1353,10 @@ namespace VLADIK.Forms
                         report = _appealRepository.GetReportMonthlyTrend(from, to);
                         _printDocumentTitle = "Помесячная динамика обращений";
                         break;
+                    case "journal":
+                        report = _appealRepository.GetJournal(from, to);
+                        _printDocumentTitle = "Журнал регистрации обращений";
+                        break;
                     default:
                         report = _appealRepository.GetExecutionSummary(from, to);
                         _printDocumentTitle = "Сводка исполнения по статусам";
@@ -967,28 +1382,45 @@ namespace VLADIK.Forms
                 return;
             }
 
-            var exportsDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "exports");
-            Directory.CreateDirectory(exportsDir);
             var stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
-            string path;
-            switch (type)
+            using (var dialog = new SaveFileDialog())
             {
-                case "excel":
-                    path = Path.Combine(exportsDir, $"report_{stamp}.csv");
-                    _reportExportService.ExportToExcelLikeCsv(table, path);
-                    break;
-                case "word":
-                    path = Path.Combine(exportsDir, $"report_{stamp}.rtf");
-                    _reportExportService.ExportToWordRtf(table, path);
-                    break;
-                default:
-                    path = Path.Combine(exportsDir, $"report_{stamp}.pdf");
-                    _reportExportService.ExportToPdfSimple(table, path);
-                    break;
-            }
+                dialog.Title = "Сохранить отчет как...";
+                switch (type)
+                {
+                    case "excel":
+                        dialog.Filter = "CSV файл (*.csv)|*.csv";
+                        dialog.FileName = $"report_{stamp}.csv";
+                        break;
+                    case "word":
+                        dialog.Filter = "Word RTF (*.rtf)|*.rtf";
+                        dialog.FileName = $"report_{stamp}.rtf";
+                        break;
+                    default:
+                        dialog.Filter = "PDF файл (*.pdf)|*.pdf";
+                        dialog.FileName = $"report_{stamp}.pdf";
+                        break;
+                }
 
-            MessageBox.Show($"Файл сформирован: {path}", "Успех", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            Process.Start(path);
+                if (dialog.ShowDialog() != DialogResult.OK) return;
+
+                var path = dialog.FileName;
+                switch (type)
+                {
+                    case "excel":
+                        _reportExportService.ExportToExcelLikeCsv(table, path);
+                        break;
+                    case "word":
+                        _reportExportService.ExportToWordRtf(table, path);
+                        break;
+                    default:
+                        ExportPdfToPath(path);
+                        break;
+                }
+
+                MessageBox.Show($"Файл сформирован: {path}", "Успех", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                Process.Start(path);
+            }
         }
 
         private void PrintSummary()
@@ -1012,6 +1444,134 @@ namespace VLADIK.Forms
             }
         }
 
+        private void ExportPdfToPath(string outputPath)
+        {
+            var printDoc = new PrintDocument();
+            printDoc.DefaultPageSettings.Landscape = true;
+            printDoc.PrintPage += OnPrintPage;
+
+            // Экспортируем в строгий печатный PDF через системный драйвер.
+            var printer = new PrinterSettings();
+            printer.PrinterName = "Microsoft Print to PDF";
+            if (!printer.IsValid)
+            {
+                throw new InvalidOperationException("Принтер 'Microsoft Print to PDF' не найден. Установите его в системе.");
+            }
+
+            printer.PrintToFile = true;
+            printer.PrintFileName = outputPath;
+            printDoc.PrinterSettings = printer;
+            printDoc.PrintController = new StandardPrintController();
+            printDoc.Print();
+        }
+
+        private void PrintAppealCard()
+        {
+            ExecuteSafely(() =>
+            {
+                var details = _appealRepository.GetAppealDetails(_currentAppealId);
+                if (details.Rows.Count == 0)
+                {
+                    MessageBox.Show("Не удалось получить данные карточки обращения.", "Печать", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+
+                var history = _appealRepository.GetAppealStatusHistory(_currentAppealId);
+                var attachments = _appealRepository.GetAppealAttachments(_currentAppealId);
+
+                var row = details.Rows[0];
+                var citizen = SafeCell(row, "CitizenFullName", "Заявитель");
+                var topic = SafeCell(row, "TopicName", "Тема");
+                var received = SafeDateCell(row, "ReceivedDate");
+                var due = SafeDateCell(row, "DueDate");
+                var statusName = SafeCell(row, "StatusName", "Статус");
+                var executor = SafeCell(row, "AssignedEmployeeFullName", "Исполнитель");
+
+                var responseNumber = row.Table.Columns.Contains("ResponseNumber") ? Convert.ToString(row["ResponseNumber"]) : string.Empty;
+                var responseDate = row.Table.Columns.Contains("ResponseDate") && row["ResponseDate"] != DBNull.Value ? SafeDateCell(row, "ResponseDate") : string.Empty;
+                var responseText = row.Table.Columns.Contains("ResponseText") ? Convert.ToString(row["ResponseText"]) : string.Empty;
+
+                var printDoc = new PrintDocument();
+                printDoc.DefaultPageSettings.Landscape = false;
+                printDoc.PrintPage += (s, e) =>
+                {
+                    var g = e.Graphics;
+                    var fontHeader = new Font("Segoe UI", 11f, FontStyle.Bold);
+                    var fontBody = new Font("Segoe UI", 9f);
+                    var x = 30;
+                    var y = 30;
+                    var lineHeight = 20;
+                    var docNo = "КАРТ-" + DateTime.Now.ToString("yyyyMMdd") + "-" + _currentAppealId;
+
+                    y = DrawOfficialHeader(g, e.MarginBounds, "Карточка обращения", docNo, y);
+
+                    g.DrawString("Заявитель: " + citizen, fontBody, Brushes.Black, x, y); y += lineHeight;
+                    g.DrawString("Тема: " + topic, fontBody, Brushes.Black, x, y); y += lineHeight;
+                    g.DrawString("Дата обращения: " + received + "   Срок: " + due, fontBody, Brushes.Black, x, y); y += lineHeight;
+                    g.DrawString("Статус: " + statusName + "   Исполнитель: " + executor, fontBody, Brushes.Black, x, y); y += lineHeight;
+
+                    y += 8;
+                    g.DrawString("История статусов", fontHeader, Brushes.Black, x, y);
+                    y += lineHeight;
+
+                    foreach (DataRow h in history.Rows)
+                    {
+                        var changedAt = h.Table.Columns.Contains("ChangedAt") ? SafeDateCell(h, "ChangedAt") : string.Empty;
+                        var sName = h.Table.Columns.Contains("StatusName") ? Convert.ToString(h["StatusName"]) : string.Empty;
+                        var comment = h.Table.Columns.Contains("Comment") && h["Comment"] != DBNull.Value ? Convert.ToString(h["Comment"]) : string.Empty;
+                        var changedBy = h.Table.Columns.Contains("ChangedBy") ? Convert.ToString(h["ChangedBy"]) : string.Empty;
+
+                        g.DrawString("- " + changedAt + ": " + sName + " (" + changedBy + ")", fontBody, Brushes.Black, x, y);
+                        y += lineHeight;
+                        if (!string.IsNullOrWhiteSpace(comment))
+                        {
+                            g.DrawString("  Комментарий: " + comment, fontBody, Brushes.Black, x, y);
+                            y += lineHeight;
+                        }
+
+                        if (y > e.MarginBounds.Bottom - 120) break;
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(responseText))
+                    {
+                        y += 6;
+                        g.DrawString("Ответ заявителю", fontHeader, Brushes.Black, x, y);
+                        y += lineHeight;
+                        g.DrawString("Номер: " + responseNumber + "   Дата: " + responseDate, fontBody, Brushes.Black, x, y);
+                        y += lineHeight;
+                        g.DrawString(responseText, fontBody, Brushes.Black, x, y);
+                        y += lineHeight * 2;
+                    }
+
+                    if (attachments.Rows.Count > 0)
+                    {
+                        y += 10;
+                        g.DrawString("Вложения (" + attachments.Rows.Count + "):", fontHeader, Brushes.Black, x, y);
+                        y += lineHeight;
+                        foreach (DataRow a in attachments.Rows)
+                        {
+                            var fileName = Convert.ToString(a["FileName"]);
+                            g.DrawString("- " + fileName, fontBody, Brushes.Black, x, y);
+                            y += lineHeight;
+                            if (y > e.MarginBounds.Bottom - 40) break;
+                        }
+                    }
+
+                    DrawSignatureBlock(g, e.MarginBounds, DateTime.Now);
+                    e.HasMorePages = false;
+                };
+
+                using (var dialog = new PrintDialog())
+                {
+                    dialog.Document = printDoc;
+                    if (dialog.ShowDialog() == DialogResult.OK)
+                    {
+                        printDoc.Print();
+                    }
+                }
+            });
+        }
+
         private void OnPrintPage(object sender, PrintPageEventArgs e)
         {
             var g = e.Graphics;
@@ -1020,16 +1580,51 @@ namespace VLADIK.Forms
             var x = 30;
             var y = 30;
             var lineHeight = 22;
+            var docNo = "ОТЧ-" + DateTime.Now.ToString("yyyyMMddHHmm");
+            y = DrawOfficialHeader(g, e.MarginBounds, _printDocumentTitle, docNo, y);
 
-            g.DrawString("Администрация Жуковского муниципального округа Брянской области", fontHeader, Brushes.Black, x, y);
-            y += lineHeight;
-            g.DrawString(_printDocumentTitle, fontHeader, Brushes.Black, x, y);
-            y += lineHeight;
-            g.DrawString($"Дата печати: {DateTime.Now:dd.MM.yyyy HH:mm}", fontBody, Brushes.Black, x, y);
-            y += lineHeight + 8;
+            string[] headers;
+            int[] widths;
+            string[] keys;
 
-            var headers = new[] { "Заявитель", "Тема", "Дата", "Срок", "Статус", "Исполнитель" };
-            var widths = new[] { 220, 220, 110, 110, 120, 220 };
+            switch (_activeReportKey)
+            {
+                case "summary":
+                    headers = new[] { "Статус", "Количество", "Просрочено" };
+                    widths = new[] { 220, 120, 140 };
+                    keys = new[] { "Status", "TotalCount", "OverdueCount" };
+                    break;
+                case "topic":
+                    headers = new[] { "Тема", "Всего", "Средний срок (дни)", "Просрочено" };
+                    widths = new[] { 260, 120, 180, 130 };
+                    keys = new[] { "TopicName", "TotalAppeals", "AvgProcessingDays", "OverdueCount" };
+                    break;
+                case "department":
+                    headers = new[] { "Отдел", "Всего", "Закрыто", "Просрочено" };
+                    widths = new[] { 240, 120, 120, 140 };
+                    keys = new[] { "DepartmentName", "TotalAppeals", "ClosedAppeals", "OverdueAppeals" };
+                    break;
+                case "overdue":
+                    headers = new[] { "Заявитель", "Тема", "Дата", "Срок", "Дней просрочки", "Исполнитель" };
+                    widths = new[] { 220, 220, 110, 110, 150, 220 };
+                    keys = new[] { "CitizenFullName", "TopicName", "ReceivedDate", "DueDate", "DelayDays", "AssignedEmployee" };
+                    break;
+                case "trend":
+                    headers = new[] { "Период", "Всего", "Закрыто", "Просрочено" };
+                    widths = new[] { 160, 120, 120, 160 };
+                    keys = new[] { "PeriodMonth", "TotalAppeals", "ClosedAppeals", "OverdueAppeals" };
+                    break;
+                case "journal":
+                    headers = new[] { "Дата", "Заявитель", "Тема", "Срок", "Статус", "Исполнитель" };
+                    widths = new[] { 110, 220, 220, 110, 120, 220 };
+                    keys = new[] { "ReceivedDate", "CitizenFullName", "TopicName", "DueDate", "StatusName", "AssignedEmployee" };
+                    break;
+                default:
+                    headers = new[] { "Заявитель", "Тема", "Дата", "Срок", "Статус", "Исполнитель" };
+                    widths = new[] { 220, 220, 110, 110, 120, 220 };
+                    keys = new[] { "CitizenFullName", "TopicName", "ReceivedDate", "DueDate", "StatusName", "AssignedEmployee" };
+                    break;
+            }
 
             var currentX = x;
             for (var i = 0; i < headers.Length; i++)
@@ -1043,15 +1638,17 @@ namespace VLADIK.Forms
             foreach (DataRow row in _printReportTable.Rows)
             {
                 currentX = x;
-                var values = new[]
+                var values = new string[keys.Length];
+                for (var i = 0; i < keys.Length; i++)
                 {
-                    SafeCell(row, "CitizenFullName", "Заявитель"),
-                    SafeCell(row, "TopicName", "Тема"),
-                    SafeDateCell(row, "ReceivedDate"),
-                    SafeDateCell(row, "DueDate"),
-                    SafeCell(row, "StatusName", "Статус"),
-                    SafeCell(row, "AssignedEmployee", "Исполнитель")
-                };
+                    var key = keys[i];
+                    if (key == "ReceivedDate" || key == "DueDate")
+                        values[i] = SafeDateCell(row, key);
+                    else if (key == "DelayDays")
+                        values[i] = SafeCell(row, "DelayDays", "Дней");
+                    else
+                        values[i] = SafeCell(row, key, key);
+                }
 
                 for (var i = 0; i < values.Length; i++)
                 {
@@ -1061,15 +1658,14 @@ namespace VLADIK.Forms
                 }
 
                 y += lineHeight;
-                if (y > e.MarginBounds.Bottom - 70)
+                if (y > e.MarginBounds.Bottom - 110)
                 {
                     e.HasMorePages = false;
                     break;
                 }
             }
 
-            y += 20;
-            g.DrawString("Ответственный исполнитель: ____________________", fontBody, Brushes.Black, x, y);
+            DrawSignatureBlock(g, e.MarginBounds, DateTime.Now);
         }
 
         private void LoadAppealCardFromSelection()
@@ -1078,13 +1674,56 @@ namespace VLADIK.Forms
             {
                 if (_appealsGrid.CurrentRow == null)
                 {
-                    MessageBox.Show("Выберите обращение в модуле 'Обращения'.", "Карточка обращения", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    // Не показываем лишнее модальное окно, чтобы не мешать оператору при переключениях.
                     return;
                 }
 
                 var appealId = Convert.ToInt32(_appealsGrid.CurrentRow.Cells["AppealId"].Value);
+                _currentAppealId = appealId;
+
                 _appealHistoryGrid.DataSource = _appealRepository.GetAppealStatusHistory(appealId);
                 _appealAttachmentsGrid.DataSource = _appealRepository.GetAppealAttachments(appealId);
+
+                var details = _appealRepository.GetAppealDetails(appealId);
+                if (details.Rows.Count > 0)
+                {
+                    var row = details.Rows[0];
+                    var citizen = SafeCell(row, "CitizenFullName", "Заявитель");
+                    var topic = SafeCell(row, "TopicName", "Тема");
+                    var statusName = SafeCell(row, "StatusName", "Статус");
+                    var statusCode = SafeCell(row, "StatusCode", "StatusCode");
+
+                    var received = row.Table.Columns.Contains("ReceivedDate") && row["ReceivedDate"] != DBNull.Value
+                        ? Convert.ToDateTime(row["ReceivedDate"]).ToString("dd.MM.yyyy")
+                        : string.Empty;
+                    var due = row.Table.Columns.Contains("DueDate") && row["DueDate"] != DBNull.Value
+                        ? Convert.ToDateTime(row["DueDate"]).ToString("dd.MM.yyyy")
+                        : string.Empty;
+
+                    _currentAssignedEmployeeId = row.Table.Columns.Contains("AssignedEmployeeId") && row["AssignedEmployeeId"] != DBNull.Value
+                        ? Convert.ToInt32(row["AssignedEmployeeId"])
+                        : 0;
+
+                    _appealDetailTitle.Text = $"Карточка обращения №{appealId}";
+                    _appealDetailLine1.Text = "Заявитель: " + citizen;
+                    _appealDetailLine2.Text = "Тема: " + topic;
+                    _appealDetailLine3.Text = "Дата: " + received + " | Срок: " + due;
+                    _appealDetailLine4.Text = "Статус: " + statusName + " | Исполнитель: " + SafeCell(row, "AssignedEmployeeFullName", "Исполнитель");
+
+                    _appealExecutorCombo.DataSource = _directoryRepository.GetEmployees();
+                    _appealExecutorCombo.DisplayMember = "FullName";
+                    _appealExecutorCombo.ValueMember = "EmployeeId";
+
+                    if (_currentAssignedEmployeeId > 0)
+                    {
+                        try { _appealExecutorCombo.SelectedValue = _currentAssignedEmployeeId; } catch { /* ignore */ }
+                    }
+
+                    var isClosed = string.Equals(statusCode, "CLOSED", StringComparison.OrdinalIgnoreCase);
+                    _btnSetInProgress.Enabled = !isClosed;
+                    _btnCloseAppeal.Enabled = !isClosed;
+                }
+
                 ApplyGridLocalization();
             });
         }
@@ -1124,6 +1763,39 @@ namespace VLADIK.Forms
             }
 
             Process.Start(path);
+        }
+
+        private int DrawOfficialHeader(Graphics g, Rectangle margin, string title, string docNo, int startY)
+        {
+            var fontOrg = new Font("Segoe UI", 10f, FontStyle.Bold);
+            var fontSub = new Font("Segoe UI", 8.5f);
+            var fontTitle = new Font("Segoe UI", 11f, FontStyle.Bold);
+            var x = margin.Left;
+            var y = startY;
+
+            g.DrawString(OrgName, fontOrg, Brushes.Black, x, y);
+            y += 18;
+            g.DrawString(OrgAddress + ", " + OrgPhone, fontSub, Brushes.Black, x, y);
+            y += 16;
+            g.DrawLine(Pens.Black, x, y, margin.Right, y);
+            y += 8;
+            g.DrawString(title, fontTitle, Brushes.Black, x, y);
+            y += 20;
+            g.DrawString("№ документа: " + docNo + "    Дата: " + DateTime.Now.ToString("dd.MM.yyyy HH:mm"), fontSub, Brushes.Black, x, y);
+            y += 22;
+            return y;
+        }
+
+        private void DrawSignatureBlock(Graphics g, Rectangle margin, DateTime printedAt)
+        {
+            var font = new Font("Segoe UI", 9f);
+            var y = margin.Bottom - 70;
+            var x = margin.Left;
+            g.DrawString("Исполнитель: ____________________", font, Brushes.Black, x, y);
+            g.DrawString("Согласовано: _____________________", font, Brushes.Black, x + 280, y);
+            g.DrawString("Утверждаю: ______________________", font, Brushes.Black, x + 560, y);
+            y += 20;
+            g.DrawString("Дата печати: " + printedAt.ToString("dd.MM.yyyy HH:mm"), font, Brushes.Black, x, y);
         }
 
         private static string SafeCell(DataRow row, string key, string fallbackKey)

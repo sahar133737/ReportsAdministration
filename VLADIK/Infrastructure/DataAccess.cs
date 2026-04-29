@@ -129,6 +129,195 @@ SELECT SCOPE_IDENTITY();", con, tx);
             }
         }
 
+        public DataTable GetUsersWithRoles()
+        {
+            using (var con = _factory.Create())
+            using (var da = new SqlDataAdapter(@"
+SELECT
+    u.UserId,
+    u.Login,
+    r.Code AS RoleCode,
+    u.IsActive,
+    u.CreatedAt
+FROM dbo.Users u
+JOIN dbo.UserRoles ur ON ur.UserId = u.UserId
+JOIN dbo.Roles r ON r.RoleId = ur.RoleId
+ORDER BY u.Login;", con))
+            {
+                var table = new DataTable();
+                da.Fill(table);
+                return table;
+            }
+        }
+
+        public void CreateUser(string login, string password, string roleCode, int createdByUserId)
+        {
+            using (var con = _factory.Create())
+            {
+                con.Open();
+                using (var tx = con.BeginTransaction())
+                {
+                    try
+                    {
+                        var salt = _hasher.CreateSalt();
+                        var hash = _hasher.Hash(password, salt);
+
+                        var insertUser = new SqlCommand(@"
+INSERT INTO dbo.Users(Login, PasswordHash, PasswordSalt, IsActive)
+VALUES(@Login, @Hash, @Salt, 1);
+SELECT SCOPE_IDENTITY();", con, tx);
+                        insertUser.Parameters.AddWithValue("@Login", login);
+                        insertUser.Parameters.Add("@Hash", SqlDbType.VarBinary, 256).Value = hash;
+                        insertUser.Parameters.Add("@Salt", SqlDbType.VarBinary, 128).Value = salt;
+                        var userId = Convert.ToInt32(insertUser.ExecuteScalar());
+
+                        var roleIdCmd = new SqlCommand("SELECT RoleId FROM dbo.Roles WHERE Code = @Code;", con, tx);
+                        roleIdCmd.Parameters.AddWithValue("@Code", roleCode);
+                        var roleIdObj = roleIdCmd.ExecuteScalar();
+                        if (roleIdObj == null) throw new InvalidOperationException("Роль не найдена: " + roleCode);
+                        var roleId = Convert.ToInt32(roleIdObj);
+
+                        var bind = new SqlCommand("INSERT INTO dbo.UserRoles(UserId, RoleId) VALUES(@UserId, @RoleId);", con, tx);
+                        bind.Parameters.AddWithValue("@UserId", userId);
+                        bind.Parameters.AddWithValue("@RoleId", roleId);
+                        bind.ExecuteNonQuery();
+
+                        var audit = new SqlCommand(@"
+INSERT INTO dbo.AuditLog(UserId, ActionType, EntityName, EntityId, Details)
+VALUES(@UserId, N'CREATE', N'User', @EntityId, N'Создание пользователя');", con, tx);
+                        audit.Parameters.AddWithValue("@UserId", createdByUserId);
+                        audit.Parameters.AddWithValue("@EntityId", userId.ToString());
+                        audit.ExecuteNonQuery();
+
+                        tx.Commit();
+                    }
+                    catch
+                    {
+                        tx.Rollback();
+                        throw;
+                    }
+                }
+            }
+        }
+
+        public void ResetUserPassword(int userId, string newPassword, int changedByUserId)
+        {
+            using (var con = _factory.Create())
+            {
+                con.Open();
+                using (var tx = con.BeginTransaction())
+                {
+                    try
+                    {
+                        var salt = _hasher.CreateSalt();
+                        var hash = _hasher.Hash(newPassword, salt);
+
+                        var cmd = new SqlCommand(@"
+UPDATE dbo.Users
+SET PasswordHash = @Hash,
+    PasswordSalt = @Salt
+WHERE UserId = @UserId;", con, tx);
+                        cmd.Parameters.AddWithValue("@UserId", userId);
+                        cmd.Parameters.Add("@Hash", SqlDbType.VarBinary, 256).Value = hash;
+                        cmd.Parameters.Add("@Salt", SqlDbType.VarBinary, 128).Value = salt;
+                        cmd.ExecuteNonQuery();
+
+                        var audit = new SqlCommand(@"
+INSERT INTO dbo.AuditLog(UserId, ActionType, EntityName, EntityId, Details)
+VALUES(@UserId, N'RESET_PASSWORD', N'User', @EntityId, N'Сброс пароля');", con, tx);
+                        audit.Parameters.AddWithValue("@UserId", changedByUserId);
+                        audit.Parameters.AddWithValue("@EntityId", userId.ToString());
+                        audit.ExecuteNonQuery();
+
+                        tx.Commit();
+                    }
+                    catch
+                    {
+                        tx.Rollback();
+                        throw;
+                    }
+                }
+            }
+        }
+
+        public void SetUserRole(int userId, string roleCode, int changedByUserId)
+        {
+            using (var con = _factory.Create())
+            {
+                con.Open();
+                using (var tx = con.BeginTransaction())
+                {
+                    try
+                    {
+                        var roleIdCmd = new SqlCommand("SELECT RoleId FROM dbo.Roles WHERE Code = @Code;", con, tx);
+                        roleIdCmd.Parameters.AddWithValue("@Code", roleCode);
+                        var roleIdObj = roleIdCmd.ExecuteScalar();
+                        if (roleIdObj == null) throw new InvalidOperationException("Роль не найдена: " + roleCode);
+                        var roleId = Convert.ToInt32(roleIdObj);
+
+                        var del = new SqlCommand("DELETE FROM dbo.UserRoles WHERE UserId = @UserId;", con, tx);
+                        del.Parameters.AddWithValue("@UserId", userId);
+                        del.ExecuteNonQuery();
+
+                        var ins = new SqlCommand("INSERT INTO dbo.UserRoles(UserId, RoleId) VALUES(@UserId, @RoleId);", con, tx);
+                        ins.Parameters.AddWithValue("@UserId", userId);
+                        ins.Parameters.AddWithValue("@RoleId", roleId);
+                        ins.ExecuteNonQuery();
+
+                        var audit = new SqlCommand(@"
+INSERT INTO dbo.AuditLog(UserId, ActionType, EntityName, EntityId, Details)
+VALUES(@UserId, N'CHANGE_ROLE', N'User', @EntityId, N'Изменение роли');", con, tx);
+                        audit.Parameters.AddWithValue("@UserId", changedByUserId);
+                        audit.Parameters.AddWithValue("@EntityId", userId.ToString());
+                        audit.ExecuteNonQuery();
+
+                        tx.Commit();
+                    }
+                    catch
+                    {
+                        tx.Rollback();
+                        throw;
+                    }
+                }
+            }
+        }
+
+        public void SetUserActive(int userId, bool isActive, int changedByUserId)
+        {
+            using (var con = _factory.Create())
+            {
+                con.Open();
+                using (var tx = con.BeginTransaction())
+                {
+                    try
+                    {
+                        var cmd = new SqlCommand(@"
+UPDATE dbo.Users
+SET IsActive = @IsActive
+WHERE UserId = @UserId;", con, tx);
+                        cmd.Parameters.AddWithValue("@UserId", userId);
+                        cmd.Parameters.AddWithValue("@IsActive", isActive ? 1 : 0);
+                        cmd.ExecuteNonQuery();
+
+                        var audit = new SqlCommand(@"
+INSERT INTO dbo.AuditLog(UserId, ActionType, EntityName, EntityId, Details)
+VALUES(@UserId, N'TOGGLE_ACTIVE', N'User', @EntityId, @Details);", con, tx);
+                        audit.Parameters.AddWithValue("@UserId", changedByUserId);
+                        audit.Parameters.AddWithValue("@EntityId", userId.ToString());
+                        audit.Parameters.AddWithValue("@Details", isActive ? "Активирован" : "Заблокирован");
+                        audit.ExecuteNonQuery();
+
+                        tx.Commit();
+                    }
+                    catch
+                    {
+                        tx.Rollback();
+                        throw;
+                    }
+                }
+            }
+        }
+
         private static bool SlowEquals(byte[] a, byte[] b)
         {
             if (a.Length != b.Length) return false;
@@ -334,6 +523,39 @@ ORDER BY e.FullName;");
                 employeeId.ToString());
         }
 
+        public DataTable FindCitizenDuplicates(string phone, string email, string passportNumber, int? excludeCitizenId)
+        {
+            using (var con = _factory.Create())
+            using (var da = new SqlDataAdapter(@"
+SELECT TOP(20)
+       CitizenId,
+       LastName,
+       FirstName,
+       MiddleName,
+       FullName,
+       Address,
+       Phone,
+       Email,
+       BirthDate,
+       PassportNumber
+FROM dbo.Citizens
+WHERE
+    ((@Phone IS NOT NULL AND Phone = @Phone)
+     OR (@Email IS NOT NULL AND Email = @Email)
+     OR (@PassportNumber IS NOT NULL AND PassportNumber = @PassportNumber))
+    AND (@ExcludeCitizenId IS NULL OR CitizenId <> @ExcludeCitizenId)
+ORDER BY CitizenId DESC;", con))
+            {
+                da.SelectCommand.Parameters.AddWithValue("@Phone", string.IsNullOrWhiteSpace(phone) ? (object)DBNull.Value : phone);
+                da.SelectCommand.Parameters.AddWithValue("@Email", string.IsNullOrWhiteSpace(email) ? (object)DBNull.Value : email);
+                da.SelectCommand.Parameters.AddWithValue("@PassportNumber", string.IsNullOrWhiteSpace(passportNumber) ? (object)DBNull.Value : passportNumber);
+                da.SelectCommand.Parameters.AddWithValue("@ExcludeCitizenId", excludeCitizenId.HasValue ? (object)excludeCitizenId.Value : DBNull.Value);
+                var table = new DataTable();
+                da.Fill(table);
+                return table;
+            }
+        }
+
         public void UpdateEmployee(int employeeId, string lastName, string firstName, string middleName, int departmentId, int positionId, string workPhone, string email, int userId)
         {
             var fullName = BuildFullName(lastName, firstName, middleName);
@@ -498,6 +720,20 @@ VALUES(@UserId, @ActionType, @EntityName, @EntityId, N'Операция из Win
     {
         private readonly DbConnectionFactory _factory;
         public AppealRepository(DbConnectionFactory factory) { _factory = factory; }
+
+        public DataTable GetAppealStatuses()
+        {
+            using (var con = _factory.Create())
+            using (var da = new SqlDataAdapter(@"
+SELECT Code, Name
+FROM dbo.AppealStatuses
+ORDER BY CASE Code WHEN N'NEW' THEN 1 WHEN N'IN_PROGRESS' THEN 2 WHEN N'CLOSED' THEN 3 ELSE 9 END;", con))
+            {
+                var table = new DataTable();
+                da.Fill(table);
+                return table;
+            }
+        }
 
         public DataTable GetAppeals()
         {
@@ -674,6 +910,163 @@ ORDER BY s.Name;", con))
                 var table = new DataTable();
                 da.Fill(table);
                 return table;
+            }
+        }
+
+        public DataTable GetJournal(DateTime from, DateTime to)
+        {
+            using (var con = _factory.Create())
+            using (var da = new SqlDataAdapter(@"
+SELECT a.AppealId,
+       a.ReceivedDate,
+       c.FullName AS CitizenFullName,
+       t.Name AS TopicName,
+       a.DueDate,
+       s.Name AS StatusName,
+       ISNULL(e.FullName, N'Не назначен') AS AssignedEmployee,
+       CASE WHEN a.DueDate < CAST(GETDATE() AS DATE) AND s.Code <> N'CLOSED' THEN CAST(1 AS BIT) ELSE CAST(0 AS BIT) END AS IsOverdue
+FROM dbo.Appeals a
+JOIN dbo.Citizens c ON c.CitizenId = a.CitizenId
+JOIN dbo.AppealTopics t ON t.TopicId = a.TopicId
+JOIN dbo.AppealStatuses s ON s.StatusId = a.StatusId
+LEFT JOIN dbo.AppealAssignments aa ON aa.AppealId = a.AppealId AND aa.IsCurrent = 1
+LEFT JOIN dbo.Employees e ON e.EmployeeId = aa.EmployeeId
+WHERE a.ReceivedDate BETWEEN @FromDate AND @ToDate
+ORDER BY a.ReceivedDate DESC;", con))
+            {
+                da.SelectCommand.Parameters.AddWithValue("@FromDate", from.Date);
+                da.SelectCommand.Parameters.AddWithValue("@ToDate", to.Date);
+                var table = new DataTable();
+                da.Fill(table);
+                return table;
+            }
+        }
+
+        public DataTable GetAppealDetails(int appealId)
+        {
+            using (var con = _factory.Create())
+            using (var da = new SqlDataAdapter(@"
+SELECT
+    a.AppealId,
+    c.FullName AS CitizenFullName,
+    t.Name AS TopicName,
+    a.Description,
+    a.ReceivedDate,
+    a.DueDate,
+    s.Code AS StatusCode,
+    s.Name AS StatusName,
+    aa.EmployeeId AS AssignedEmployeeId,
+    e.FullName AS AssignedEmployeeFullName,
+    r.ResponseNumber,
+    r.ResponseDate,
+    r.ResponseText
+FROM dbo.Appeals a
+JOIN dbo.Citizens c ON c.CitizenId = a.CitizenId
+JOIN dbo.AppealTopics t ON t.TopicId = a.TopicId
+JOIN dbo.AppealStatuses s ON s.StatusId = a.StatusId
+LEFT JOIN dbo.AppealAssignments aa ON aa.AppealId = a.AppealId AND aa.IsCurrent = 1
+LEFT JOIN dbo.Employees e ON e.EmployeeId = aa.EmployeeId
+LEFT JOIN dbo.OutgoingResponses r ON r.AppealId = a.AppealId
+WHERE a.AppealId = @AppealId;", con))
+            {
+                da.SelectCommand.Parameters.AddWithValue("@AppealId", appealId);
+                var table = new DataTable();
+                da.Fill(table);
+                return table;
+            }
+        }
+
+        public void ChangeAppealStatus(int appealId, string newStatusCode, string comment, int userId)
+        {
+            using (var con = _factory.Create())
+            {
+                con.Open();
+                using (var tx = con.BeginTransaction())
+                {
+                    try
+                    {
+                        var statusIdCmd = new SqlCommand("SELECT StatusId FROM dbo.AppealStatuses WHERE Code = @Code;", con, tx);
+                        statusIdCmd.Parameters.AddWithValue("@Code", newStatusCode);
+                        var statusIdObj = statusIdCmd.ExecuteScalar();
+                        if (statusIdObj == null) throw new InvalidOperationException("Статус не найден.");
+                        var statusId = Convert.ToInt32(statusIdObj);
+
+                        var update = new SqlCommand(@"
+UPDATE dbo.Appeals
+SET StatusId = @StatusId,
+    UpdatedAt = SYSUTCDATETIME()
+WHERE AppealId = @AppealId;", con, tx);
+                        update.Parameters.AddWithValue("@StatusId", statusId);
+                        update.Parameters.AddWithValue("@AppealId", appealId);
+                        update.ExecuteNonQuery();
+
+                        var history = new SqlCommand(@"
+INSERT INTO dbo.AppealStatusHistory(AppealId, StatusId, ChangedByUserId, Comment)
+VALUES(@AppealId, @StatusId, @ChangedByUserId, @Comment);", con, tx);
+                        history.Parameters.AddWithValue("@AppealId", appealId);
+                        history.Parameters.AddWithValue("@StatusId", statusId);
+                        history.Parameters.AddWithValue("@ChangedByUserId", userId);
+                        history.Parameters.AddWithValue("@Comment", string.IsNullOrWhiteSpace(comment) ? (object)DBNull.Value : comment);
+                        history.ExecuteNonQuery();
+
+                        var audit = new SqlCommand(@"
+INSERT INTO dbo.AuditLog(UserId, ActionType, EntityName, EntityId, Details)
+VALUES(@UserId, N'STATUS', N'Appeal', @EntityId, @Details);", con, tx);
+                        audit.Parameters.AddWithValue("@UserId", userId);
+                        audit.Parameters.AddWithValue("@EntityId", appealId.ToString());
+                        audit.Parameters.AddWithValue("@Details", "Изменение статуса: " + newStatusCode);
+                        audit.ExecuteNonQuery();
+
+                        tx.Commit();
+                    }
+                    catch
+                    {
+                        tx.Rollback();
+                        throw;
+                    }
+                }
+            }
+        }
+
+        public void AssignAppealToEmployee(int appealId, int employeeId, int userId)
+        {
+            using (var con = _factory.Create())
+            {
+                con.Open();
+                using (var tx = con.BeginTransaction())
+                {
+                    try
+                    {
+                        var deactivate = new SqlCommand(@"
+UPDATE dbo.AppealAssignments
+SET IsCurrent = 0
+WHERE AppealId = @AppealId AND IsCurrent = 1;", con, tx);
+                        deactivate.Parameters.AddWithValue("@AppealId", appealId);
+                        deactivate.ExecuteNonQuery();
+
+                        var insert = new SqlCommand(@"
+INSERT INTO dbo.AppealAssignments(AppealId, EmployeeId, AssignedByUserId, AssignedAt, IsCurrent)
+VALUES(@AppealId, @EmployeeId, @AssignedByUserId, SYSUTCDATETIME(), 1);", con, tx);
+                        insert.Parameters.AddWithValue("@AppealId", appealId);
+                        insert.Parameters.AddWithValue("@EmployeeId", employeeId);
+                        insert.Parameters.AddWithValue("@AssignedByUserId", userId);
+                        insert.ExecuteNonQuery();
+
+                        var audit = new SqlCommand(@"
+INSERT INTO dbo.AuditLog(UserId, ActionType, EntityName, EntityId, Details)
+VALUES(@UserId, N'ASSIGN', N'Appeal', @EntityId, N'Назначен исполнитель');", con, tx);
+                        audit.Parameters.AddWithValue("@UserId", userId);
+                        audit.Parameters.AddWithValue("@EntityId", appealId.ToString());
+                        audit.ExecuteNonQuery();
+
+                        tx.Commit();
+                    }
+                    catch
+                    {
+                        tx.Rollback();
+                        throw;
+                    }
+                }
             }
         }
 

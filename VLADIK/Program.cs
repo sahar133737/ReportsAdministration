@@ -50,7 +50,7 @@ namespace VLADIK
                         return;
                     }
 
-                    System.Windows.Forms.Application.Run(new MainForm(loginForm.Session, directories, appeals, reportExportService));
+                    System.Windows.Forms.Application.Run(new MainForm(loginForm.Session, authRepository, directories, appeals, reportExportService));
                 }
             }
             catch (Exception ex)
