@@ -1,0 +1,7 @@
+# Скопируйте этот файл как DatabaseConnection.txt в ту же папку, где лежит VLADIK.exe.
+# В файле должна быть одна непустая строка подключения (строки с # в начале игнорируются).
+
+Server=ИМЯ_СЕРВЕРА\ИНСТАНС;Database=ZhukovskyAppealsDb;Integrated Security=True;TrustServerCertificate=True;Connection Timeout=30;
+
+# Пример для доступа по IP и SQL-логину:
+# Server=192.168.0.10,1433;Database=ZhukovskyAppealsDb;User Id=vladik_app;Password=ВАШ_ПАРОЛЬ;TrustServerCertificate=True;Connection Timeout=30;

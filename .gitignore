@@ -361,3 +361,6 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Локальная строка подключения к БД (может содержать пароль)
+VLADIK/DatabaseConnection.txt

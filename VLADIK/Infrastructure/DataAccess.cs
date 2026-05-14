@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
+using System.IO;
 using System.Data.SqlClient;
 using System.Linq;
 using System.Security.Cryptography;
@@ -33,15 +34,64 @@ namespace VLADIK.Infrastructure
 
     public sealed class DbConnectionFactory
     {
+        private const string ConnectionFileName = "DatabaseConnection.txt";
+        private const string ConnectionEnvVar = "VLADIK_DB_CONNECTION";
+
         public SqlConnection Create()
         {
-            var cs = ConfigurationManager.ConnectionStrings["MainDb"]?.ConnectionString;
-            if (string.IsNullOrWhiteSpace(cs))
+            return new SqlConnection(ResolveConnectionString());
+        }
+
+        /// <summary>
+        /// Порядок: файл DatabaseConnection.txt рядом с exe, переменная VLADIK_DB_CONNECTION, затем MainDb в конфигурации.
+        /// </summary>
+        public static string ResolveConnectionString()
+        {
+            var fromFile = TryReadConnectionFromFile(
+                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, ConnectionFileName));
+            if (!string.IsNullOrWhiteSpace(fromFile))
             {
-                throw new InvalidOperationException("MainDb connection string is not configured.");
+                return fromFile.Trim();
             }
 
-            return new SqlConnection(cs);
+            var fromEnv = Environment.GetEnvironmentVariable(ConnectionEnvVar);
+            if (!string.IsNullOrWhiteSpace(fromEnv))
+            {
+                return fromEnv.Trim();
+            }
+
+            var fromConfig = ConfigurationManager.ConnectionStrings["MainDb"]?.ConnectionString;
+            if (!string.IsNullOrWhiteSpace(fromConfig))
+            {
+                return fromConfig.Trim();
+            }
+
+            throw new InvalidOperationException(
+                "Не задана строка подключения к БД. Укажите её одним из способов: " +
+                "положите рядом с VLADIK.exe файл DatabaseConnection.txt (одна строка с connection string), " +
+                "установите переменную окружения " + ConnectionEnvVar + ", " +
+                "либо задайте connectionStrings/MainDb в App.config.");
+        }
+
+        private static string TryReadConnectionFromFile(string path)
+        {
+            if (!File.Exists(path))
+            {
+                return null;
+            }
+
+            foreach (var raw in File.ReadAllLines(path))
+            {
+                var line = raw.Trim();
+                if (line.Length == 0 || line.StartsWith("#", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                return line;
+            }
+
+            return null;
         }
     }
 

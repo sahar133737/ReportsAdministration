@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Data.SqlClient;
 using System.Windows.Forms;
 using AppLayer = VLADIK.Application;
 using VLADIK.Forms;
@@ -55,7 +56,10 @@ namespace VLADIK
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Ошибка запуска приложения:\n{ex.Message}", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                var suffix = ex is SqlException
+                    ? "\n\nПроверьте строку подключения (файл DatabaseConnection.txt рядом с exe, переменная VLADIK_DB_CONNECTION или App.config), доступность сервера и настройки TCP/брандмауэра."
+                    : string.Empty;
+                MessageBox.Show($"Ошибка запуска приложения:\n{ex.Message}{suffix}", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
     }
