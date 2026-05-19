@@ -31,6 +31,18 @@ namespace VLADIK.Forms
         private readonly DataGridView _appealAttachmentsGrid = new DataGridView();
         private readonly TextBox _appealsSearchBox = new TextBox();
         private readonly ComboBox _statusFilter = new ComboBox();
+        private readonly ComboBox _appealsTopicFilter = new ComboBox();
+        private readonly ComboBox _appealsOverdueFilter = new ComboBox();
+        private readonly TextBox _citizensSearchBox = new TextBox();
+        private readonly TextBox _employeesSearchBox = new TextBox();
+        private readonly ComboBox _employeesDeptFilter = new ComboBox();
+        private readonly TextBox _topicsSearchBox = new TextBox();
+        private readonly TextBox _auditSearchBox = new TextBox();
+        private readonly ComboBox _auditEntityFilter = new ComboBox();
+        private readonly ComboBox _auditActionFilter = new ComboBox();
+        private readonly TextBox _usersSearchBox = new TextBox();
+        private readonly ComboBox _usersRoleFilter = new ComboBox();
+        private readonly ComboBox _usersActiveFilter = new ComboBox();
         private readonly Label _welcomeLabel = new Label();
         private readonly Label _metricTotal = new Label();
         private readonly Label _metricInProgress = new Label();
@@ -70,8 +82,25 @@ namespace VLADIK.Forms
         private const string OrgName = "Администрация Жуковского муниципального округа Брянской области";
         private const string OrgAddress = "Брянская область, г. Жуковка";
         private const string OrgPhone = "тел. +7 (48334) XX-XXX";
+        private const string FilterAllStatuses = "Все статусы";
+        private const string FilterAllTopics = "Все темы";
+        private const string FilterAllOverdue = "Все";
+        private const string FilterOverdueOnly = "Только просроченные";
+        private const string FilterNotOverdue = "Без просрочки";
+        private const string FilterAllDepartments = "Все отделы";
+        private const string FilterAllEntities = "Все сущности";
+        private const string FilterAllActions = "Все действия";
+        private const string FilterAllRoles = "Все роли";
+        private const string FilterAllAccounts = "Все учётные записи";
+        private const string FilterActiveOnly = "Только активные";
+        private const string FilterInactiveOnly = "Только заблокированные";
 
         private DataTable _appealsRaw = new DataTable();
+        private DataTable _citizensRaw = new DataTable();
+        private DataTable _employeesRaw = new DataTable();
+        private DataTable _topicsRaw = new DataTable();
+        private DataTable _auditRaw = new DataTable();
+        private DataTable _usersRaw = new DataTable();
         private DataTable _printReportTable = new DataTable();
         private string _printDocumentTitle = string.Empty;
         private string _activeReportKey = "summary";
@@ -84,8 +113,26 @@ namespace VLADIK.Forms
             _appealRepository = appealRepository;
             _reportExportService = reportExportService;
             InitializeUi();
-            LoadAll();
+            ExceptionUi.Execute(this, LoadAll, "Ошибка загрузки данных");
             ConfigureAutoRefresh();
+            KeyPreview = true;
+        }
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == Keys.F1)
+            {
+                ShowContextHelp();
+                return true;
+            }
+
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+
+        private void ShowContextHelp()
+        {
+            var moduleKey = _contentTabs.SelectedTab?.Name ?? HelpTexts.KeyGeneral;
+            HelpForm.ShowForModule(this, moduleKey, _session.IsAdmin);
         }
 
         private void InitializeUi()
@@ -126,6 +173,7 @@ namespace VLADIK.Forms
                 TextAlign = ContentAlignment.MiddleCenter
             };
 
+            sideMenu.Controls.Add(CreateMenuButton("Справка (F1)", ShowContextHelp));
             sideMenu.Controls.Add(CreateMenuButton("Отчеты", () => SwitchModule("REPORTS")));
             sideMenu.Controls.Add(CreateMenuButton("Карточка обращения", () => SwitchModule("APPEAL_CARD")));
             sideMenu.Controls.Add(CreateMenuButton("Журнал аудита", () => SwitchModule("AUDIT")));
@@ -160,8 +208,8 @@ namespace VLADIK.Forms
             _welcomeLabel.Width = 480;
 
             _operatorHint.Text = _session.IsAdmin
-                ? "Доступны все функции, включая управление справочниками и удаление."
-                : "Режим оператора: доступна работа с обращениями и отчетами, справочники ограничены.";
+                ? "Доступны все функции, включая управление справочниками и удаление. F1 — справка по текущему модулю."
+                : "Режим оператора: работа с обращениями и отчётами. F1 — справка по текущему модулю.";
             _operatorHint.Font = new Font("Segoe UI", 9f);
             _operatorHint.ForeColor = Color.FromArgb(100, 116, 139);
             _operatorHint.Left = 18;
@@ -212,7 +260,12 @@ namespace VLADIK.Forms
 
             quickActions.Controls.Add(CreateFlatButton("Быстро: новое обращение", (s, e) => AddAppeal(), 200));
             quickActions.Controls.Add(CreateFlatButton("Быстро: сформировать отчет", (s, e) => { BuildSummary(); SwitchModule("REPORTS"); }, 220));
-            quickActions.Controls.Add(CreateFlatButton("Быстро: просроченные", (s, e) => { SwitchModule("APPEALS"); _statusFilter.SelectedItem = "Новый"; }, 180));
+            quickActions.Controls.Add(CreateFlatButton("Быстро: просроченные", (s, e) =>
+            {
+                SwitchModule("APPEALS");
+                _appealsOverdueFilter.SelectedItem = FilterOverdueOnly;
+                ApplyAppealsFilter();
+            }, 180));
 
             var metricsGrid = new TableLayoutPanel
             {
@@ -259,10 +312,13 @@ namespace VLADIK.Forms
         {
             var page = NewPage("CITIZENS");
             ConfigureGrid(_citizensGrid);
+            WireSearchBox(_citizensSearchBox, 260, "ФИО, телефон, email, адрес, паспорт", ApplyCitizensFilter);
             var panel = CreateToolbar(
                 CreateFlatButton("Добавить", (s, e) => AddCitizen(), 110, _session.CanManageDirectories),
                 CreateFlatButton("Изменить", (s, e) => UpdateCitizen(), 110, _session.CanManageDirectories),
-                CreateFlatButton("Удалить", (s, e) => DeleteCitizen(), 110, _session.CanManageDirectories));
+                CreateFlatButton("Удалить", (s, e) => DeleteCitizen(), 110, _session.CanManageDirectories),
+                CreateFlatButton("Сброс", (s, e) => ResetCitizensFilter(), 90),
+                _citizensSearchBox);
             page.Controls.Add(_citizensGrid);
             page.Controls.Add(panel);
             return page;
@@ -272,10 +328,15 @@ namespace VLADIK.Forms
         {
             var page = NewPage("EMPLOYEES");
             ConfigureGrid(_employeesGrid);
+            WireSearchBox(_employeesSearchBox, 220, "ФИО, отдел, должность, контакты", ApplyEmployeesFilter);
+            WireFilterCombo(_employeesDeptFilter, 180, ApplyEmployeesFilter);
             var panel = CreateToolbar(
                 CreateFlatButton("Добавить", (s, e) => AddEmployee(), 110, _session.CanManageDirectories),
                 CreateFlatButton("Изменить", (s, e) => UpdateEmployee(), 110, _session.CanManageDirectories),
-                CreateFlatButton("Деактивировать", (s, e) => DeactivateEmployee(), 130, _session.CanManageDirectories));
+                CreateFlatButton("Деактивировать", (s, e) => DeactivateEmployee(), 130, _session.CanManageDirectories),
+                CreateFlatButton("Сброс", (s, e) => ResetEmployeesFilter(), 90),
+                _employeesSearchBox,
+                _employeesDeptFilter);
             page.Controls.Add(_employeesGrid);
             page.Controls.Add(panel);
             return page;
@@ -285,10 +346,13 @@ namespace VLADIK.Forms
         {
             var page = NewPage("TOPICS");
             ConfigureGrid(_topicsGrid);
+            WireSearchBox(_topicsSearchBox, 260, "Название темы", ApplyTopicsFilter);
             var panel = CreateToolbar(
                 CreateFlatButton("Добавить", (s, e) => AddTopic(), 110, _session.CanManageDirectories),
                 CreateFlatButton("Изменить", (s, e) => UpdateTopic(), 110, _session.CanManageDirectories),
-                CreateFlatButton("Удалить", (s, e) => DeleteTopic(), 110, _session.CanManageDirectories));
+                CreateFlatButton("Удалить", (s, e) => DeleteTopic(), 110, _session.CanManageDirectories),
+                CreateFlatButton("Сброс", (s, e) => ResetTopicsFilter(), 90),
+                _topicsSearchBox);
             page.Controls.Add(_topicsGrid);
             page.Controls.Add(panel);
             return page;
@@ -302,25 +366,32 @@ namespace VLADIK.Forms
             var panel = new FlowLayoutPanel
             {
                 Dock = DockStyle.Top,
-                Height = 46,
+                Height = 78,
                 BackColor = Color.White,
-                Padding = new Padding(8, 6, 8, 6)
+                Padding = new Padding(8, 6, 8, 6),
+                WrapContents = true
             };
 
             panel.Controls.Add(CreateFlatButton("Новое обращение", (s, e) => AddAppeal(), 160));
             panel.Controls.Add(CreateFlatButton("Закрыть обращение", (s, e) => CloseAppeal(), 160));
             panel.Controls.Add(CreateFlatButton("Удалить", (s, e) => DeleteAppeal(), 100, _session.CanDeleteAppeals));
             panel.Controls.Add(CreateFlatButton("Обновить", (s, e) => LoadAppeals(), 100));
+            panel.Controls.Add(CreateFlatButton("Сброс", (s, e) => ResetAppealsFilter(), 90));
 
-            _appealsSearchBox.Width = 240;
-            _appealsSearchBox.Font = new Font("Segoe UI", 9f);
-            _appealsSearchBox.TextChanged += (s, e) => ApplyAppealsFilter();
+            WireSearchBox(_appealsSearchBox, 240, "Заявитель, тема, исполнитель, №", ApplyAppealsFilter);
+            WireFilterCombo(_statusFilter, 150, ApplyAppealsFilter);
+            WireFilterCombo(_appealsTopicFilter, 170, ApplyAppealsFilter);
+            WireFilterCombo(_appealsOverdueFilter, 170, ApplyAppealsFilter);
+
+            _appealsOverdueFilter.Items.Add(FilterAllOverdue);
+            _appealsOverdueFilter.Items.Add(FilterOverdueOnly);
+            _appealsOverdueFilter.Items.Add(FilterNotOverdue);
+            _appealsOverdueFilter.SelectedIndex = 0;
+
             panel.Controls.Add(_appealsSearchBox);
-
-            _statusFilter.Width = 180;
-            _statusFilter.DropDownStyle = ComboBoxStyle.DropDownList;
-            _statusFilter.SelectedIndexChanged += (s, e) => ApplyAppealsFilter();
             panel.Controls.Add(_statusFilter);
+            panel.Controls.Add(_appealsTopicFilter);
+            panel.Controls.Add(_appealsOverdueFilter);
 
             _appealsGrid.SelectionChanged += (s, e) =>
             {
@@ -373,8 +444,15 @@ namespace VLADIK.Forms
         {
             var page = NewPage("AUDIT");
             ConfigureGrid(_auditGrid);
+            WireSearchBox(_auditSearchBox, 240, "Пользователь, действие, детали", ApplyAuditFilter);
+            WireFilterCombo(_auditEntityFilter, 140, ApplyAuditFilter);
+            WireFilterCombo(_auditActionFilter, 140, ApplyAuditFilter);
             var panel = CreateToolbar(
-                CreateFlatButton("Обновить журнал", (s, e) => LoadAudit(), 150, _session.CanViewAudit));
+                CreateFlatButton("Обновить журнал", (s, e) => LoadAudit(), 150, _session.CanViewAudit),
+                CreateFlatButton("Сброс", (s, e) => ResetAuditFilter(), 90, _session.CanViewAudit),
+                _auditSearchBox,
+                _auditEntityFilter,
+                _auditActionFilter);
             page.Controls.Add(_auditGrid);
             page.Controls.Add(panel);
             return page;
@@ -427,9 +505,16 @@ namespace VLADIK.Forms
 
             _btnAssignExecutor.Click += (s, e) =>
             {
-                if (_currentAppealId <= 0) return;
-                if (_appealExecutorCombo.SelectedValue == null) return;
-                var employeeId = Convert.ToInt32(_appealExecutorCombo.SelectedValue);
+                if (_currentAppealId <= 0)
+                {
+                    ExceptionUi.ShowInfo(this, "Сначала загрузите карточку обращения (кнопка «Загрузить данные»).");
+                    return;
+                }
+                if (!InputValidators.TryGetComboInt(_appealExecutorCombo, out var employeeId, out var comboError))
+                {
+                    ExceptionUi.ShowWarning(this, comboError ?? "Выберите исполнителя.");
+                    return;
+                }
                 ExecuteSafely(() =>
                 {
                     _appealRepository.AssignAppealToEmployee(_currentAppealId, employeeId, _session.UserId);
@@ -440,10 +525,14 @@ namespace VLADIK.Forms
 
             _btnSetInProgress.Click += (s, e) =>
             {
-                if (_currentAppealId <= 0) return;
+                if (_currentAppealId <= 0)
+                {
+                    ExceptionUi.ShowInfo(this, "Сначала загрузите карточку обращения.");
+                    return;
+                }
                 ExecuteSafely(() =>
                 {
-                    var comment = PromptDialog.Show("Комментарий", "Краткий комментарий (необязательно)");
+                    var comment = PromptDialog.Show(this, "Комментарий", "Краткий комментарий (необязательно)", 500);
                     _appealRepository.ChangeAppealStatus(_currentAppealId, "IN_PROGRESS", comment, _session.UserId);
                     LoadAppealCardFromSelection();
                     BuildSummary(false);
@@ -574,6 +663,9 @@ namespace VLADIK.Forms
             var lblEmail = new Label { Text = "Email", AutoSize = true, Padding = new Padding(0, 8, 0, 0) };
             var lblPassport = new Label { Text = "Паспорт", AutoSize = true, Padding = new Padding(0, 8, 0, 0) };
 
+            InputValidators.ConfigurePhoneMask(_dupPhone);
+            InputValidators.ConfigurePassportMask(_dupPassport);
+            InputValidators.ConfigureEmailTextBox(_dupEmail);
             _dupPhone.Width = 180;
             _dupEmail.Width = 220;
             _dupPassport.Width = 140;
@@ -591,8 +683,28 @@ namespace VLADIK.Forms
                 ExecuteSafely(() =>
                 {
                     var phone = _dupPhone.Text;
-                    var email = _dupEmail.Text;
+                    var email = _dupEmail.Text.Trim();
                     var passport = _dupPassport.Text;
+                    if (!InputValidators.HasDuplicateSearchCriteria(phone, email, passport))
+                    {
+                        ExceptionUi.ShowWarning(this, "Укажите хотя бы один критерий: телефон, email или паспорт.");
+                        return;
+                    }
+                    if (!InputValidators.ValidatePhoneOptional(_dupPhone, out var phoneError))
+                    {
+                        ExceptionUi.ShowWarning(this, phoneError);
+                        return;
+                    }
+                    if (!InputValidators.ValidatePassportOptional(_dupPassport, out var passportError))
+                    {
+                        ExceptionUi.ShowWarning(this, passportError);
+                        return;
+                    }
+                    if (!InputValidators.ValidateEmailOptional(email, out var emailError))
+                    {
+                        ExceptionUi.ShowWarning(this, emailError);
+                        return;
+                    }
                     var table = _directoryRepository.FindCitizenDuplicates(phone, email, passport, null);
                     _duplicatesGrid.DataSource = table;
                     ApplyGridLocalization();
@@ -620,14 +732,26 @@ namespace VLADIK.Forms
             _usersAddButton.Text = "Новый пользователь";
             _usersAddButton.Width = 160;
 
+            WireSearchBox(_usersSearchBox, 200, "Логин", ApplyUsersFilter);
+            WireFilterCombo(_usersRoleFilter, 130, ApplyUsersFilter);
+            WireFilterCombo(_usersActiveFilter, 170, ApplyUsersFilter);
+            _usersActiveFilter.Items.Add(FilterAllAccounts);
+            _usersActiveFilter.Items.Add(FilterActiveOnly);
+            _usersActiveFilter.Items.Add(FilterInactiveOnly);
+            _usersActiveFilter.SelectedIndex = 0;
+
             var panel = CreateToolbar(
                 _usersRefreshButton,
                 _usersAddButton,
                 _usersResetPasswordButton,
                 _usersChangeRoleButton,
-                _usersToggleActiveButton);
+                _usersToggleActiveButton,
+                CreateFlatButton("Сброс", (s, e) => ResetUsersFilter(), 90),
+                _usersSearchBox,
+                _usersRoleFilter,
+                _usersActiveFilter);
 
-            _usersRefreshButton.Click += (s, e) => LoadUsers();
+            _usersRefreshButton.Click += (s, e) => ExecuteSafely(LoadUsers);
             _usersAddButton.Click += (s, e) =>
             {
                 using (var dialog = new UserEditorForm())
@@ -643,7 +767,7 @@ namespace VLADIK.Forms
 
             _usersResetPasswordButton.Click += (s, e) =>
             {
-                if (_usersGrid.CurrentRow == null) return;
+                if (!RequireGridSelection(_usersGrid, "пользователя")) return;
                 var userId = Convert.ToInt32(_usersGrid.CurrentRow.Cells["UserId"].Value);
                 using (var dialog = new PasswordResetForm())
                 {
@@ -658,7 +782,7 @@ namespace VLADIK.Forms
 
             _usersChangeRoleButton.Click += (s, e) =>
             {
-                if (_usersGrid.CurrentRow == null) return;
+                if (!RequireGridSelection(_usersGrid, "пользователя")) return;
                 var userId = Convert.ToInt32(_usersGrid.CurrentRow.Cells["UserId"].Value);
                 using (var dialog = new RoleChangeForm())
                 {
@@ -673,9 +797,17 @@ namespace VLADIK.Forms
 
             _usersToggleActiveButton.Click += (s, e) =>
             {
-                if (_usersGrid.CurrentRow == null) return;
+                if (!RequireGridSelection(_usersGrid, "пользователя")) return;
                 var userId = Convert.ToInt32(_usersGrid.CurrentRow.Cells["UserId"].Value);
+                var login = Convert.ToString(_usersGrid.CurrentRow.Cells["Login"].Value);
                 var isActive = Convert.ToBoolean(_usersGrid.CurrentRow.Cells["IsActive"].Value);
+                if (isActive && userId == _session.UserId)
+                {
+                    ExceptionUi.ShowWarning(this, "Нельзя заблокировать свою учётную запись.");
+                    return;
+                }
+                var action = isActive ? "заблокировать" : "разблокировать";
+                if (!ExceptionUi.Confirm(this, $"{action} пользователя «{login}»?")) return;
                 ExecuteSafely(() =>
                 {
                     _authRepository.SetUserActive(userId, !isActive, _session.UserId);
@@ -691,8 +823,9 @@ namespace VLADIK.Forms
         private void LoadUsers()
         {
             if (!_session.IsAdmin) return;
-            _usersGrid.DataSource = _authRepository.GetUsersWithRoles();
-            ApplyGridLocalization();
+            _usersRaw = _authRepository.GetUsersWithRoles();
+            PopulateFilterCombo(_usersRoleFilter, _usersRaw, "RoleCode", FilterAllRoles);
+            ApplyUsersFilter();
         }
 
         private static FlowLayoutPanel CreateToolbar(params Control[] controls)
@@ -823,22 +956,42 @@ namespace VLADIK.Forms
 
         private void LoadAll()
         {
-            _citizensGrid.DataSource = _directoryRepository.GetCitizens();
-            _employeesGrid.DataSource = _directoryRepository.GetEmployees();
-            _topicsGrid.DataSource = _directoryRepository.GetTopics();
+            LoadCitizens();
+            LoadEmployees();
+            LoadTopics();
             LoadAppeals();
             BuildSummary(false);
             LoadAudit();
             if (_session.IsAdmin) LoadUsers();
-            ApplyGridLocalization();
             LoadDashboard();
+        }
+
+        private void LoadCitizens()
+        {
+            _citizensRaw = _directoryRepository.GetCitizens();
+            ApplyCitizensFilter();
+        }
+
+        private void LoadEmployees()
+        {
+            _employeesRaw = _directoryRepository.GetEmployees();
+            PopulateFilterCombo(_employeesDeptFilter, _employeesRaw, "Department", FilterAllDepartments);
+            ApplyEmployeesFilter();
+        }
+
+        private void LoadTopics()
+        {
+            _topicsRaw = _directoryRepository.GetTopics();
+            ApplyTopicsFilter();
         }
 
         private void LoadAudit()
         {
             if (!_session.CanViewAudit) return;
-            _auditGrid.DataSource = _directoryRepository.GetAuditLog(500);
-            ApplyGridLocalization();
+            _auditRaw = _directoryRepository.GetAuditLog(500);
+            PopulateFilterCombo(_auditEntityFilter, _auditRaw, "EntityName", FilterAllEntities);
+            PopulateFilterCombo(_auditActionFilter, _auditRaw, "ActionType", FilterAllActions);
+            ApplyAuditFilter();
         }
 
         private void LoadDashboard()
@@ -882,35 +1035,238 @@ namespace VLADIK.Forms
         private void LoadAppeals()
         {
             _appealsRaw = _appealRepository.GetAppeals();
-            _statusFilter.Items.Clear();
-            _statusFilter.Items.Add("Все статусы");
-            foreach (var status in _appealsRaw.AsEnumerable().Select(r => Convert.ToString(r["Status"])).Distinct().OrderBy(v => v))
-            {
-                _statusFilter.Items.Add(status);
-            }
-
-            _statusFilter.SelectedIndex = 0;
+            PopulateFilterCombo(_statusFilter, _appealsRaw, "Status", FilterAllStatuses);
+            PopulateFilterCombo(_appealsTopicFilter, _appealsRaw, "Topic", FilterAllTopics);
             ApplyAppealsFilter();
         }
 
         private void ApplyAppealsFilter()
         {
-            if (_appealsRaw == null) return;
-            var status = _statusFilter.SelectedItem?.ToString();
-            var search = (_appealsSearchBox.Text ?? string.Empty).Trim().ToLowerInvariant();
-
-            var rows = _appealsRaw.AsEnumerable().Where(r =>
+            if (_appealsRaw == null || _appealsRaw.Rows.Count == 0)
             {
-                var citizen = Convert.ToString(r["Citizen"]).ToLowerInvariant();
-                var topic = Convert.ToString(r["Topic"]).ToLowerInvariant();
-                var statusValue = Convert.ToString(r["Status"]);
-                var bySearch = string.IsNullOrEmpty(search) || citizen.Contains(search) || topic.Contains(search);
-                var byStatus = string.IsNullOrEmpty(status) || status == "Все статусы" || statusValue == status;
-                return bySearch && byStatus;
-            });
+                _appealsGrid.DataSource = _appealsRaw?.Clone();
+                ApplyGridLocalization();
+                return;
+            }
 
-            _appealsGrid.DataSource = rows.Any() ? rows.CopyToDataTable() : _appealsRaw.Clone();
+            var status = _statusFilter.SelectedItem?.ToString();
+            var topic = _appealsTopicFilter.SelectedItem?.ToString();
+            var overdueMode = _appealsOverdueFilter.SelectedItem?.ToString();
+            var search = GetSearchText(_appealsSearchBox);
+
+            _appealsGrid.DataSource = GridDataFilter.Apply(_appealsRaw, r =>
+            {
+                if (!GridDataFilter.RowMatchesSearch(r, search,
+                    "Citizen", "Topic", "AssignedEmployee", "AppealId", "Status"))
+                {
+                    return false;
+                }
+
+                var statusValue = Convert.ToString(r["Status"]);
+                if (!GridDataFilter.IsAllFilterValue(status, FilterAllStatuses) && statusValue != status)
+                {
+                    return false;
+                }
+
+                var topicValue = Convert.ToString(r["Topic"]);
+                if (!GridDataFilter.IsAllFilterValue(topic, FilterAllTopics) && topicValue != topic)
+                {
+                    return false;
+                }
+
+                var isOverdue = r.Table.Columns.Contains("IsOverdue") && r["IsOverdue"] != DBNull.Value
+                    && Convert.ToBoolean(r["IsOverdue"]);
+
+                if (overdueMode == FilterOverdueOnly && !isOverdue) return false;
+                if (overdueMode == FilterNotOverdue && isOverdue) return false;
+
+                return true;
+            });
             ApplyGridLocalization();
+        }
+
+        private void ApplyCitizensFilter()
+        {
+            if (_citizensRaw == null) return;
+            _citizensGrid.DataSource = GridDataFilter.Apply(_citizensRaw, r =>
+                GridDataFilter.RowMatchesSearch(r, GetSearchText(_citizensSearchBox),
+                    "FullName", "LastName", "FirstName", "MiddleName", "Phone", "Email", "Address", "PassportNumber"));
+            ApplyGridLocalization();
+        }
+
+        private void ApplyEmployeesFilter()
+        {
+            if (_employeesRaw == null) return;
+            var dept = _employeesDeptFilter.SelectedItem?.ToString();
+            _employeesGrid.DataSource = GridDataFilter.Apply(_employeesRaw, r =>
+            {
+                if (!GridDataFilter.RowMatchesSearch(r, GetSearchText(_employeesSearchBox),
+                    "FullName", "LastName", "FirstName", "MiddleName", "Department", "Position", "WorkPhone", "Email"))
+                {
+                    return false;
+                }
+
+                var department = Convert.ToString(r["Department"]);
+                return GridDataFilter.IsAllFilterValue(dept, FilterAllDepartments) || department == dept;
+            });
+            ApplyGridLocalization();
+        }
+
+        private void ApplyTopicsFilter()
+        {
+            if (_topicsRaw == null) return;
+            _topicsGrid.DataSource = GridDataFilter.Apply(_topicsRaw, r =>
+                GridDataFilter.RowMatchesSearch(r, GetSearchText(_topicsSearchBox), "Name", "DefaultDueDays", "TopicId"));
+            ApplyGridLocalization();
+        }
+
+        private void ApplyAuditFilter()
+        {
+            if (!_session.CanViewAudit || _auditRaw == null) return;
+            var entity = _auditEntityFilter.SelectedItem?.ToString();
+            var action = _auditActionFilter.SelectedItem?.ToString();
+
+            _auditGrid.DataSource = GridDataFilter.Apply(_auditRaw, r =>
+            {
+                if (!GridDataFilter.RowMatchesSearch(r, GetSearchText(_auditSearchBox),
+                    "UserLogin", "ActionType", "EntityName", "EntityId", "Details"))
+                {
+                    return false;
+                }
+
+                var entityValue = Convert.ToString(r["EntityName"]);
+                if (!GridDataFilter.IsAllFilterValue(entity, FilterAllEntities) && entityValue != entity)
+                {
+                    return false;
+                }
+
+                var actionValue = Convert.ToString(r["ActionType"]);
+                return GridDataFilter.IsAllFilterValue(action, FilterAllActions) || actionValue == action;
+            });
+            ApplyGridLocalization();
+        }
+
+        private void ApplyUsersFilter()
+        {
+            if (!_session.IsAdmin || _usersRaw == null) return;
+            var role = _usersRoleFilter.SelectedItem?.ToString();
+            var activeMode = _usersActiveFilter.SelectedItem?.ToString();
+
+            _usersGrid.DataSource = GridDataFilter.Apply(_usersRaw, r =>
+            {
+                if (!GridDataFilter.RowMatchesSearch(r, GetSearchText(_usersSearchBox), "Login", "RoleCode"))
+                {
+                    return false;
+                }
+
+                var roleValue = Convert.ToString(r["RoleCode"]);
+                if (!GridDataFilter.IsAllFilterValue(role, FilterAllRoles) && roleValue != role)
+                {
+                    return false;
+                }
+
+                var isActive = r["IsActive"] != DBNull.Value && Convert.ToBoolean(r["IsActive"]);
+                if (activeMode == FilterActiveOnly && !isActive) return false;
+                if (activeMode == FilterInactiveOnly && isActive) return false;
+                return true;
+            });
+            ApplyGridLocalization();
+        }
+
+        private void ResetAppealsFilter()
+        {
+            _appealsSearchBox.Text = _appealsSearchBox.Tag as string ?? string.Empty;
+            if (_statusFilter.Items.Count > 0) _statusFilter.SelectedIndex = 0;
+            if (_appealsTopicFilter.Items.Count > 0) _appealsTopicFilter.SelectedIndex = 0;
+            _appealsOverdueFilter.SelectedIndex = 0;
+            ApplyAppealsFilter();
+        }
+
+        private void ResetCitizensFilter()
+        {
+            _citizensSearchBox.Text = _citizensSearchBox.Tag as string ?? string.Empty;
+            ApplyCitizensFilter();
+        }
+
+        private void ResetEmployeesFilter()
+        {
+            _employeesSearchBox.Text = _employeesSearchBox.Tag as string ?? string.Empty;
+            if (_employeesDeptFilter.Items.Count > 0) _employeesDeptFilter.SelectedIndex = 0;
+            ApplyEmployeesFilter();
+        }
+
+        private void ResetTopicsFilter()
+        {
+            _topicsSearchBox.Text = _topicsSearchBox.Tag as string ?? string.Empty;
+            ApplyTopicsFilter();
+        }
+
+        private void ResetAuditFilter()
+        {
+            _auditSearchBox.Text = _auditSearchBox.Tag as string ?? string.Empty;
+            if (_auditEntityFilter.Items.Count > 0) _auditEntityFilter.SelectedIndex = 0;
+            if (_auditActionFilter.Items.Count > 0) _auditActionFilter.SelectedIndex = 0;
+            ApplyAuditFilter();
+        }
+
+        private void ResetUsersFilter()
+        {
+            _usersSearchBox.Text = _usersSearchBox.Tag as string ?? string.Empty;
+            if (_usersRoleFilter.Items.Count > 0) _usersRoleFilter.SelectedIndex = 0;
+            _usersActiveFilter.SelectedIndex = 0;
+            ApplyUsersFilter();
+        }
+
+        private void WireSearchBox(TextBox box, int width, string cue, Action onChanged)
+        {
+            box.Width = width;
+            box.Font = new Font("Segoe UI", 9f);
+            box.Tag = cue;
+            box.TextChanged += (s, e) => onChanged();
+            box.Enter += (s, e) =>
+            {
+                if (box.Text == cue) box.Clear();
+            };
+            box.Leave += (s, e) =>
+            {
+                if (string.IsNullOrWhiteSpace(box.Text)) box.Text = cue;
+            };
+            if (string.IsNullOrWhiteSpace(box.Text)) box.Text = cue;
+        }
+
+        private void WireFilterCombo(ComboBox combo, int width, Action onChanged)
+        {
+            combo.Width = width;
+            combo.DropDownStyle = ComboBoxStyle.DropDownList;
+            combo.SelectedIndexChanged += (s, e) => onChanged();
+        }
+
+        private void PopulateFilterCombo(ComboBox combo, DataTable source, string columnName, string allCaption)
+        {
+            var previous = combo.SelectedItem?.ToString();
+            combo.Items.Clear();
+            combo.Items.Add(allCaption);
+            foreach (var value in GridDataFilter.GetDistinctValues(source, columnName))
+            {
+                combo.Items.Add(value);
+            }
+
+            if (!string.IsNullOrEmpty(previous) && combo.Items.Contains(previous))
+            {
+                combo.SelectedItem = previous;
+            }
+            else
+            {
+                combo.SelectedIndex = 0;
+            }
+        }
+
+        private string GetSearchText(TextBox box)
+        {
+            var cue = box.Tag as string;
+            var text = box.Text ?? string.Empty;
+            if (!string.IsNullOrEmpty(cue) && text == cue) return string.Empty;
+            return text;
         }
 
         private void ApplyGridLocalization()
@@ -1061,7 +1417,7 @@ namespace VLADIK.Forms
                         _session.UserId);
                 }
 
-                _citizensGrid.DataSource = _directoryRepository.GetCitizens();
+                LoadCitizens();
                 ApplyGridLocalization();
                 LoadDashboard();
             });
@@ -1069,9 +1425,9 @@ namespace VLADIK.Forms
 
         private void UpdateCitizen()
         {
+            if (!RequireGridSelection(_citizensGrid, "гражданина")) return;
             ExecuteSafely(() =>
             {
-                if (_citizensGrid.CurrentRow == null) return;
                 var citizenId = Convert.ToInt32(_citizensGrid.CurrentRow.Cells["CitizenId"].Value);
                 using (var dialog = new CitizenEditorForm("Редактирование гражданина"))
                 {
@@ -1119,19 +1475,24 @@ namespace VLADIK.Forms
                         _session.UserId);
                 }
 
-                _citizensGrid.DataSource = _directoryRepository.GetCitizens();
+                LoadCitizens();
                 ApplyGridLocalization();
             });
         }
 
         private void DeleteCitizen()
         {
-            if (_citizensGrid.CurrentRow == null) return;
+            if (!RequireGridSelection(_citizensGrid, "гражданина")) return;
             var citizenId = Convert.ToInt32(_citizensGrid.CurrentRow.Cells["CitizenId"].Value);
-            _directoryRepository.DeleteCitizen(citizenId, _session.UserId);
-            _citizensGrid.DataSource = _directoryRepository.GetCitizens();
-            ApplyGridLocalization();
-            LoadDashboard();
+            var name = Convert.ToString(_citizensGrid.CurrentRow.Cells["FullName"].Value);
+            if (!ExceptionUi.Confirm(this, $"Удалить гражданина «{name}»?\nСвязанные обращения могут помешать удалению.")) return;
+            ExecuteSafely(() =>
+            {
+                _directoryRepository.DeleteCitizen(citizenId, _session.UserId);
+                LoadCitizens();
+                ApplyGridLocalization();
+                LoadDashboard();
+            });
         }
 
         private void AddEmployee()
@@ -1160,7 +1521,7 @@ namespace VLADIK.Forms
                         _session.UserId);
                 }
 
-                _employeesGrid.DataSource = _directoryRepository.GetEmployees();
+                LoadEmployees();
                 ApplyGridLocalization();
                 LoadDashboard();
             });
@@ -1168,9 +1529,9 @@ namespace VLADIK.Forms
 
         private void UpdateEmployee()
         {
+            if (!RequireGridSelection(_employeesGrid, "сотрудника")) return;
             ExecuteSafely(() =>
             {
-                if (_employeesGrid.CurrentRow == null) return;
                 var employeeId = Convert.ToInt32(_employeesGrid.CurrentRow.Cells["EmployeeId"].Value);
                 var departments = _directoryRepository.GetDepartments();
                 var positions = _directoryRepository.GetPositions();
@@ -1197,19 +1558,24 @@ namespace VLADIK.Forms
                         _session.UserId);
                 }
 
-                _employeesGrid.DataSource = _directoryRepository.GetEmployees();
+                LoadEmployees();
                 ApplyGridLocalization();
             });
         }
 
         private void DeactivateEmployee()
         {
-            if (_employeesGrid.CurrentRow == null) return;
+            if (!RequireGridSelection(_employeesGrid, "сотрудника")) return;
             var employeeId = Convert.ToInt32(_employeesGrid.CurrentRow.Cells["EmployeeId"].Value);
-            _directoryRepository.DeactivateEmployee(employeeId, _session.UserId);
-            _employeesGrid.DataSource = _directoryRepository.GetEmployees();
-            ApplyGridLocalization();
-            LoadDashboard();
+            var name = Convert.ToString(_employeesGrid.CurrentRow.Cells["FullName"].Value);
+            if (!ExceptionUi.Confirm(this, $"Деактивировать сотрудника «{name}»?")) return;
+            ExecuteSafely(() =>
+            {
+                _directoryRepository.DeactivateEmployee(employeeId, _session.UserId);
+                LoadEmployees();
+                ApplyGridLocalization();
+                LoadDashboard();
+            });
         }
 
         private void AddTopic()
@@ -1220,7 +1586,7 @@ namespace VLADIK.Forms
                 ExecuteSafely(() =>
                 {
                     _directoryRepository.AddTopic(dialog.TopicName, dialog.DueDays, _session.UserId);
-                    _topicsGrid.DataSource = _directoryRepository.GetTopics();
+                    LoadTopics();
                     ApplyGridLocalization();
                 });
             }
@@ -1228,7 +1594,7 @@ namespace VLADIK.Forms
 
         private void UpdateTopic()
         {
-            if (_topicsGrid.CurrentRow == null) return;
+            if (!RequireGridSelection(_topicsGrid, "тему")) return;
             var topicId = Convert.ToInt32(_topicsGrid.CurrentRow.Cells["TopicId"].Value);
             var existingName = Convert.ToString(_topicsGrid.CurrentRow.Cells["Name"].Value);
             var existingDue = Convert.ToInt32(_topicsGrid.CurrentRow.Cells["DefaultDueDays"].Value);
@@ -1239,7 +1605,7 @@ namespace VLADIK.Forms
                 ExecuteSafely(() =>
                 {
                     _directoryRepository.UpdateTopic(topicId, dialog.TopicName, dialog.DueDays, _session.UserId);
-                    _topicsGrid.DataSource = _directoryRepository.GetTopics();
+                    LoadTopics();
                     ApplyGridLocalization();
                 });
             }
@@ -1247,76 +1613,104 @@ namespace VLADIK.Forms
 
         private void DeleteTopic()
         {
-            if (_topicsGrid.CurrentRow == null) return;
+            if (!RequireGridSelection(_topicsGrid, "тему")) return;
             var topicId = Convert.ToInt32(_topicsGrid.CurrentRow.Cells["TopicId"].Value);
-            _directoryRepository.DeleteTopic(topicId, _session.UserId);
-            _topicsGrid.DataSource = _directoryRepository.GetTopics();
-            ApplyGridLocalization();
+            var name = Convert.ToString(_topicsGrid.CurrentRow.Cells["Name"].Value);
+            if (!ExceptionUi.Confirm(this, $"Удалить тему «{name}»?")) return;
+            ExecuteSafely(() =>
+            {
+                _directoryRepository.DeleteTopic(topicId, _session.UserId);
+                LoadTopics();
+                ApplyGridLocalization();
+            });
         }
 
         private void AddAppeal()
         {
-            var citizens = _directoryRepository.GetCitizens();
-            var topics = _directoryRepository.GetTopics();
-            var employees = _directoryRepository.GetEmployees();
-            if (citizens.Rows.Count == 0 || topics.Rows.Count == 0 || employees.Rows.Count == 0)
+            ExecuteSafely(() =>
             {
-                MessageBox.Show("Необходимо заполнить справочники: граждане, темы и сотрудники.", "Внимание", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            using (var dialog = new AppealEditorForm(citizens, topics, employees))
-            {
-                if (dialog.ShowDialog(this) != DialogResult.OK) return;
-                if (string.IsNullOrWhiteSpace(dialog.DescriptionText))
+                var citizens = _directoryRepository.GetCitizens();
+                var topics = _directoryRepository.GetTopics();
+                var employees = _directoryRepository.GetEmployees();
+                if (citizens.Rows.Count == 0 || topics.Rows.Count == 0 || employees.Rows.Count == 0)
                 {
-                    MessageBox.Show("Введите текст обращения.", "Проверка данных", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    ExceptionUi.ShowWarning(this, "Необходимо заполнить справочники: граждане, темы и сотрудники.");
                     return;
                 }
 
-                _appealRepository.RegisterAppeal(
-                    dialog.SelectedCitizenId,
-                    dialog.SelectedTopicId,
-                    dialog.DescriptionText,
-                    DateTime.Today,
-                    dialog.SelectedEmployeeId,
-                    _session.UserId);
-            }
+                using (var dialog = new AppealEditorForm(citizens, topics, employees))
+                {
+                    if (dialog.ShowDialog(this) != DialogResult.OK) return;
 
-            LoadAppeals();
-            BuildSummary();
-            LoadDashboard();
+                    _appealRepository.RegisterAppeal(
+                        dialog.SelectedCitizenId,
+                        dialog.SelectedTopicId,
+                        dialog.DescriptionText,
+                        DateTime.Today,
+                        dialog.SelectedEmployeeId,
+                        _session.UserId);
+                }
+
+                LoadAppeals();
+                BuildSummary();
+                LoadDashboard();
+            });
         }
 
         private void CloseAppeal()
         {
-            if (_appealsGrid.CurrentRow == null)
+            if (!RequireGridSelection(_appealsGrid, "обращение")) return;
+            ExecuteSafely(() =>
             {
-                MessageBox.Show("Выберите обращение для закрытия.", "Внимание", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
+                var appealId = Convert.ToInt32(_appealsGrid.CurrentRow.Cells["AppealId"].Value);
+                var signedById = 0;
+                var details = _appealRepository.GetAppealDetails(appealId);
+                if (details.Rows.Count > 0 && details.Rows[0].Table.Columns.Contains("AssignedEmployeeId")
+                    && details.Rows[0]["AssignedEmployeeId"] != DBNull.Value)
+                {
+                    signedById = Convert.ToInt32(details.Rows[0]["AssignedEmployeeId"]);
+                }
 
-            var appealId = Convert.ToInt32(_appealsGrid.CurrentRow.Cells["AppealId"].Value);
-            var employees = _directoryRepository.GetEmployees();
-            if (employees.Rows.Count == 0) return;
+                if (signedById <= 0)
+                {
+                    ExceptionUi.ShowWarning(this, "Не назначен исполнитель. Назначьте исполнителя в карточке обращения, затем закройте обращение.");
+                    return;
+                }
 
-            var responseText = PromptDialog.Show("Закрытие обращения", "Текст ответа заявителю");
-            if (string.IsNullOrWhiteSpace(responseText)) return;
-            var signedBy = Convert.ToInt32(employees.Rows[0]["EmployeeId"]);
-            _appealRepository.CloseAppeal(appealId, $"OUT-{DateTime.Now:yyyyMMddHHmmss}", DateTime.Today, responseText, signedBy, _session.UserId);
-            LoadAppeals();
-            BuildSummary();
-            LoadDashboard();
+                using (var dialog = new CloseAppealForm())
+                {
+                    if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                    var responseNumber = string.IsNullOrWhiteSpace(dialog.ResponseNumber)
+                        ? $"OUT-{DateTime.Now:yyyyMMddHHmmss}"
+                        : dialog.ResponseNumber.Trim();
+
+                    _appealRepository.CloseAppeal(
+                        appealId,
+                        responseNumber,
+                        DateTime.Today,
+                        dialog.ResponseText,
+                        signedById,
+                        _session.UserId);
+                }
+
+                LoadAppeals();
+                BuildSummary();
+                LoadDashboard();
+            });
         }
 
         private void DeleteAppeal()
         {
-            if (_appealsGrid.CurrentRow == null) return;
+            if (!RequireGridSelection(_appealsGrid, "обращение")) return;
             var appealId = Convert.ToInt32(_appealsGrid.CurrentRow.Cells["AppealId"].Value);
-            _appealRepository.DeleteAppeal(appealId, _session.UserId);
-            LoadAppeals();
-            BuildSummary();
-            LoadDashboard();
+            if (!ExceptionUi.Confirm(this, $"Удалить обращение №{appealId}? Действие необратимо.")) return;
+            ExecuteSafely(() =>
+            {
+                _appealRepository.DeleteAppeal(appealId, _session.UserId);
+                LoadAppeals();
+                BuildSummary();
+                LoadDashboard();
+            });
         }
 
         private void BuildSummary(bool showNoDataHint = true)
@@ -1375,73 +1769,86 @@ namespace VLADIK.Forms
 
         private void ExportSummary(string type)
         {
-            var table = _reportGrid.DataSource as DataTable;
-            if (table == null || table.Rows.Count == 0)
+            ExecuteSafely(() =>
             {
-                MessageBox.Show("Сначала сформируйте отчет.", "Информация", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
-
-            var stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
-            using (var dialog = new SaveFileDialog())
-            {
-                dialog.Title = "Сохранить отчет как...";
-                switch (type)
+                var table = _reportGrid.DataSource as DataTable;
+                if (table == null || table.Rows.Count == 0)
                 {
-                    case "excel":
-                        dialog.Filter = "CSV файл (*.csv)|*.csv";
-                        dialog.FileName = $"report_{stamp}.csv";
-                        break;
-                    case "word":
-                        dialog.Filter = "Word RTF (*.rtf)|*.rtf";
-                        dialog.FileName = $"report_{stamp}.rtf";
-                        break;
-                    default:
-                        dialog.Filter = "PDF файл (*.pdf)|*.pdf";
-                        dialog.FileName = $"report_{stamp}.pdf";
-                        break;
+                    ExceptionUi.ShowInfo(this, "Сначала сформируйте отчёт.");
+                    return;
                 }
 
-                if (dialog.ShowDialog() != DialogResult.OK) return;
-
-                var path = dialog.FileName;
-                switch (type)
+                var stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+                using (var dialog = new SaveFileDialog())
                 {
-                    case "excel":
-                        _reportExportService.ExportToExcelLikeCsv(table, path);
-                        break;
-                    case "word":
-                        _reportExportService.ExportToWordRtf(table, path);
-                        break;
-                    default:
-                        ExportPdfToPath(path);
-                        break;
-                }
+                    dialog.Title = "Сохранить отчет как...";
+                    switch (type)
+                    {
+                        case "excel":
+                            dialog.Filter = "CSV файл (*.csv)|*.csv";
+                            dialog.FileName = $"report_{stamp}.csv";
+                            break;
+                        case "word":
+                            dialog.Filter = "Word RTF (*.rtf)|*.rtf";
+                            dialog.FileName = $"report_{stamp}.rtf";
+                            break;
+                        default:
+                            dialog.Filter = "PDF файл (*.pdf)|*.pdf";
+                            dialog.FileName = $"report_{stamp}.pdf";
+                            break;
+                    }
 
-                MessageBox.Show($"Файл сформирован: {path}", "Успех", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                Process.Start(path);
-            }
+                    if (dialog.ShowDialog(this) != DialogResult.OK) return;
+
+                    var path = dialog.FileName;
+                    switch (type)
+                    {
+                        case "excel":
+                            _reportExportService.ExportToExcelLikeCsv(table, path);
+                            break;
+                        case "word":
+                            _reportExportService.ExportToWordRtf(table, path);
+                            break;
+                        default:
+                            ExportPdfToPath(path);
+                            break;
+                    }
+
+                    ExceptionUi.ShowInfo(this, $"Файл сформирован:\n{path}");
+                    try
+                    {
+                        Process.Start(path);
+                    }
+                    catch (Exception ex)
+                    {
+                        ExceptionUi.ShowWarning(this, "Файл сохранён, но не удалось открыть его автоматически:\n" + ex.Message);
+                    }
+                }
+            });
         }
 
         private void PrintSummary()
         {
-            if (_printReportTable.Rows.Count == 0)
+            ExecuteSafely(() =>
             {
-                MessageBox.Show("Нет данных для печати.", "Печать", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
-            var printDoc = new PrintDocument();
-            printDoc.DefaultPageSettings.Landscape = true;
-            printDoc.PrintPage += OnPrintPage;
-
-            using (var dialog = new PrintDialog())
-            {
-                dialog.Document = printDoc;
-                if (dialog.ShowDialog() == DialogResult.OK)
+                if (_printReportTable.Rows.Count == 0)
                 {
-                    printDoc.Print();
+                    ExceptionUi.ShowInfo(this, "Нет данных для печати. Сначала сформируйте отчёт.");
+                    return;
                 }
-            }
+                var printDoc = new PrintDocument();
+                printDoc.DefaultPageSettings.Landscape = true;
+                printDoc.PrintPage += OnPrintPage;
+
+                using (var dialog = new PrintDialog())
+                {
+                    dialog.Document = printDoc;
+                    if (dialog.ShowDialog(this) == DialogResult.OK)
+                    {
+                        printDoc.Print();
+                    }
+                }
+            });
         }
 
         private void ExportPdfToPath(string outputPath)
@@ -1742,8 +2149,15 @@ namespace VLADIK.Forms
                 using (var dialog = new OpenFileDialog())
                 {
                     dialog.Title = "Выберите файл вложения";
-                    if (dialog.ShowDialog() != DialogResult.OK) return;
+                    dialog.CheckFileExists = true;
+                    if (dialog.ShowDialog(this) != DialogResult.OK) return;
                     var fileInfo = new FileInfo(dialog.FileName);
+                    if (fileInfo.Length > InputValidators.MaxAttachmentBytes)
+                    {
+                        ExceptionUi.ShowWarning(this,
+                            $"Файл слишком большой (максимум {InputValidators.MaxAttachmentBytes / (1024 * 1024)} МБ).");
+                        return;
+                    }
                     _appealRepository.AddAttachment(appealId, fileInfo.Name, fileInfo.FullName, _session.UserId);
                 }
 
@@ -1754,15 +2168,21 @@ namespace VLADIK.Forms
 
         private void OpenSelectedAttachment()
         {
-            if (_appealAttachmentsGrid.CurrentRow == null) return;
-            var path = Convert.ToString(_appealAttachmentsGrid.CurrentRow.Cells["FilePath"].Value);
-            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+            if (_appealAttachmentsGrid.CurrentRow == null)
             {
-                MessageBox.Show("Файл не найден.", "Вложения", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                ExceptionUi.ShowInfo(this, "Выберите вложение в списке.");
                 return;
             }
-
-            Process.Start(path);
+            ExecuteSafely(() =>
+            {
+                var path = Convert.ToString(_appealAttachmentsGrid.CurrentRow.Cells["FilePath"].Value);
+                if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+                {
+                    ExceptionUi.ShowWarning(this, "Файл не найден по указанному пути.");
+                    return;
+                }
+                Process.Start(path);
+            });
         }
 
         private int DrawOfficialHeader(Graphics g, Rectangle margin, string title, string docNo, int startY)
@@ -1813,14 +2233,14 @@ namespace VLADIK.Forms
 
         private void ExecuteSafely(Action action)
         {
-            try
-            {
-                action();
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Операция завершилась с ошибкой:\n{ex.Message}", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
+            ExceptionUi.Execute(this, action);
+        }
+
+        private bool RequireGridSelection(DataGridView grid, string entityName)
+        {
+            if (grid.CurrentRow != null) return true;
+            ExceptionUi.ShowInfo(this, $"Выберите запись в таблице: {entityName}.");
+            return false;
         }
 
         private sealed class ReportOption

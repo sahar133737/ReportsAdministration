@@ -1,7 +1,7 @@
 using System;
 using System.Drawing;
-using System.Text.RegularExpressions;
 using System.Windows.Forms;
+using VLADIK.Application;
 
 namespace VLADIK.Forms
 {
@@ -11,19 +11,19 @@ namespace VLADIK.Forms
         private readonly TextBox _firstName = new TextBox();
         private readonly TextBox _middleName = new TextBox();
         private readonly TextBox _address = new TextBox();
-        private readonly MaskedTextBox _phone = new MaskedTextBox("+7 (000) 000-00-00");
+        private readonly MaskedTextBox _phone = new MaskedTextBox();
         private readonly TextBox _email = new TextBox();
         private readonly DateTimePicker _birthDate = new DateTimePicker();
-        private readonly MaskedTextBox _passport = new MaskedTextBox("0000 000000");
+        private readonly MaskedTextBox _passport = new MaskedTextBox();
 
         public string LastName => _lastName.Text.Trim();
         public string FirstName => _firstName.Text.Trim();
         public string MiddleName => _middleName.Text.Trim();
         public string AddressText => _address.Text.Trim();
-        public string Phone => _phone.Text.Trim();
+        public string Phone => InputValidators.NormalizePhone(_phone.Text);
         public string Email => _email.Text.Trim();
         public DateTime? BirthDate => _birthDate.Checked ? _birthDate.Value.Date : (DateTime?)null;
-        public string PassportNumber => _passport.Text.Trim();
+        public string PassportNumber => InputValidators.NormalizePassport(_passport.Text);
 
         public CitizenEditorForm(string title)
         {
@@ -44,27 +44,36 @@ namespace VLADIK.Forms
             _firstName.Text = firstName;
             _middleName.Text = middleName;
             _address.Text = address;
-            _phone.Text = phone;
+            if (!string.IsNullOrWhiteSpace(phone)) _phone.Text = phone;
             _email.Text = email;
             _birthDate.Checked = birthDate.HasValue;
             _birthDate.Value = birthDate ?? DateTime.Today;
-            _passport.Text = passport;
+            if (!string.IsNullOrWhiteSpace(passport)) _passport.Text = passport;
         }
 
         private void InitializeUi()
         {
+            InputValidators.ConfigurePersonNameTextBox(_lastName);
+            InputValidators.ConfigurePersonNameTextBox(_firstName);
+            InputValidators.ConfigurePersonNameTextBox(_middleName);
+            InputValidators.ConfigureAddressTextBox(_address);
+            InputValidators.ConfigureEmailTextBox(_email);
+            InputValidators.ConfigurePhoneMask(_phone);
+            InputValidators.ConfigurePassportMask(_passport);
+
             var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 9, Padding = new Padding(16) };
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 35f));
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 65f));
 
-            AddField(layout, "Фамилия", _lastName, 0);
-            AddField(layout, "Имя", _firstName, 1);
+            AddField(layout, "Фамилия *", _lastName, 0);
+            AddField(layout, "Имя *", _firstName, 1);
             AddField(layout, "Отчество", _middleName, 2);
-            AddField(layout, "Адрес", _address, 3);
+            AddField(layout, "Адрес *", _address, 3);
             AddField(layout, "Телефон", _phone, 4);
             AddField(layout, "Email", _email, 5);
             _birthDate.Format = DateTimePickerFormat.Short;
             _birthDate.ShowCheckBox = true;
+            _birthDate.MaxDate = DateTime.Today;
             AddField(layout, "Дата рождения", _birthDate, 6);
             AddField(layout, "Паспорт", _passport, 7);
 
@@ -86,14 +95,28 @@ namespace VLADIK.Forms
         {
             if (string.IsNullOrWhiteSpace(LastName) || string.IsNullOrWhiteSpace(FirstName) || string.IsNullOrWhiteSpace(AddressText))
             {
-                MessageBox.Show("Заполните обязательные поля: фамилия, имя, адрес.", "Проверка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                ExceptionUi.ShowWarning(this, "Заполните обязательные поля: фамилия, имя, адрес.");
                 DialogResult = DialogResult.None;
                 return;
             }
 
-            if (!string.IsNullOrWhiteSpace(Email) && !Regex.IsMatch(Email, @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
+            if (!InputValidators.ValidatePhoneOptional(_phone, out var phoneError))
             {
-                MessageBox.Show("Некорректный email.", "Проверка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                ExceptionUi.ShowWarning(this, phoneError);
+                DialogResult = DialogResult.None;
+                return;
+            }
+
+            if (!InputValidators.ValidatePassportOptional(_passport, out var passportError))
+            {
+                ExceptionUi.ShowWarning(this, passportError);
+                DialogResult = DialogResult.None;
+                return;
+            }
+
+            if (!InputValidators.ValidateEmailOptional(Email, out var emailError))
+            {
+                ExceptionUi.ShowWarning(this, emailError);
                 DialogResult = DialogResult.None;
             }
         }

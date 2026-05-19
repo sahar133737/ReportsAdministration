@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <title>Раздел 2. Разработка программного продукта (отчёт по преддипломной практике)</title>
+  <style>
+    @page { size: A4; margin: 2cm 2cm 2cm 2.5cm; }
+    body { font-family: "Times New Roman", Times, serif; font-size: 14pt; line-height: 1.5; text-align: justify; max-width: 21cm; margin: 0 auto; padding: 1.5cm; color: #000; }
+    h1 { font-size: 16pt; font-weight: bold; text-align: center; margin: 1.2em 0 0.8em; text-indent: 0; }
+    h2 { font-size: 14pt; font-weight: bold; margin: 1em 0 0.5em; text-indent: 0; }
+    h3 { font-size: 14pt; font-weight: bold; margin: 0.9em 0 0.4em; text-indent: 0; }
+    h4 { font-size: 14pt; font-weight: bold; margin: 0.8em 0 0.35em; text-indent: 0; }
+    p { margin: 0 0 0.6em; text-indent: 1.25cm; }
+    p.no-indent { text-indent: 0; }
+    ul { margin: 0.3em 0 0.8em 0; padding-left: 0; list-style: none; }
+    ul li { margin: 0.25em 0; padding-left: 1.25cm; text-indent: -0.6cm; }
+    ul li::before { content: "− "; }
+    .caption { text-align: center; font-size: 12pt; margin: 0.4em 0 1em; text-indent: 0; }
+    .figure-wrap { text-align: center; margin: 1em 0; page-break-inside: avoid; }
+    table.spec { width: 100%; border-collapse: collapse; font-size: 11pt; margin: 0.6em 0 1.2em; page-break-inside: avoid; }
+    table.spec th, table.spec td { border: 1px solid #000; padding: 4px 6px; vertical-align: top; }
+    table.spec th { background: #f0f0f0; font-weight: bold; text-align: center; }
+    .code { font-family: Consolas, "Courier New", monospace; font-size: 9.5pt; background: #f8f8f8; border: 1px solid #ccc; padding: 10px; white-space: pre-wrap; text-align: left; margin: 0.6em 0 1em; text-indent: 0; line-height: 1.35; }
+    .note { font-size: 12pt; font-style: italic; margin: 0.5em 0; text-indent: 0; }
+    .screenshot-placeholder { border: 1px dashed #666; background: #fafafa; min-height: 180px; display: flex; align-items: center; justify-content: center; font-size: 12pt; color: #555; margin: 0.8em 0; text-align: center; padding: 1em; }
+    .appendix-title { font-size: 14pt; font-weight: bold; text-align: center; margin: 2em 0 1em; text-indent: 0; page-break-before: always; }
+    h1.conclusion { page-break-before: always; }
+    @media print { body { padding: 0; } }
+  </style>
+</head>
+<body>
+
+<h1>2 Разработка программного продукта</h1>
+
+<h2>2.1 Разработка архитектуры программной системы</h2>
+<p>На основе предметной области и сформулированных требований к программному продукту «VLADIK» была разработана схема программного продукта. На рисунке 2.1.1 представлены программные модули, через которые осуществляется работа с программой. Модули представляют собой специализированные логические блоки программы для обеспечения функционирования продукта.</p>
+
+<div class="figure-wrap">
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="460" viewBox="0 0 720 460" role="img" aria-label="Схема функциональных модулей">
+  <defs>
+    <marker id="arr21" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L9,3 z" fill="#000"/>
+    </marker>
+  </defs>
+  <rect width="720" height="460" fill="#fff" stroke="#000" stroke-width="1"/>
+  <text x="360" y="22" text-anchor="middle" font-size="11" font-family="Arial, Helvetica, sans-serif" font-weight="bold">Схема функциональных модулей</text>
+  <rect x="260" y="38" width="200" height="40" fill="#fff" stroke="#000" stroke-width="1"/>
+  <text x="360" y="62" text-anchor="middle" font-size="10" font-family="Arial, Helvetica, sans-serif">Модуль «Окно авторизации»</text>
+  <line x1="360" y1="78" x2="360" y2="92" stroke="#000" stroke-width="1" marker-end="url(#arr21)"/>
+  <rect x="200" y="92" width="320" height="44" fill="#fff" stroke="#000" stroke-width="1"/>
+  <text x="360" y="118" text-anchor="middle" font-size="10" font-family="Arial, Helvetica, sans-serif">Модуль «Главное окно»</text>
+  <line x1="360" y1="136" x2="360" y2="152" stroke="#000" stroke-width="1"/>
+  <line x1="56" y1="152" x2="664" y2="152" stroke="#000" stroke-width="1"/>
+  <line x1="56" y1="152" x2="56" y2="164" stroke="#000" stroke-width="1"/>
+  <line x1="178" y1="152" x2="178" y2="164" stroke="#000" stroke-width="1"/>
+  <line x1="300" y1="152" x2="300" y2="164" stroke="#000" stroke-width="1"/>
+  <line x1="422" y1="152" x2="422" y2="164" stroke="#000" stroke-width="1"/>
+  <line x1="544" y1="152" x2="544" y2="164" stroke="#000" stroke-width="1"/>
+  <line x1="665" y1="152" x2="665" y2="164" stroke="#000" stroke-width="1"/>
+  <rect x="6" y="164" width="100" height="44" fill="#fff" stroke="#000" stroke-width="1"/>
+  <text x="56" y="183" text-anchor="middle" font-size="9" font-family="Arial, Helvetica, sans-serif">Модуль</text>
+  <text x="56" y="196" text-anchor="middle" font-size="9" font-family="Arial, Helvetica, sans-serif">«Обращения»</text>
+  <rect x="128" y="164" width="100" height="44" fill="#fff" stroke="#000" stroke-width="1"/>
+  <text x="178" y="183" text-anchor="middle" font-size="9" font-family="Arial, Helvetica, sans-serif">Модуль</text>
+  <text x="178" y="196" text-anchor="middle" font-size="9" font-family="Arial, Helvetica, sans-serif">«Граждане»</text>
+  <rect x="250" y="164" width="100" height="44" fill="#fff" stroke="#000" stroke-width="1"/>
+  <text x="300" y="183" text-anchor="middle" font-size="9" font-family="Arial, Helvetica, sans-serif">Модуль</text>
+  <text x="300" y="196" text-anchor="middle" font-size="9" font-family="Arial, Helvetica, sans-serif">«Сотрудники»</text>
+  <rect x="372" y="164" width="100" height="44" fill="#fff" stroke="#000" stroke-width="1"/>
+  <text x="422" y="183" text-anchor="middle" font-size="9" font-family="Arial, Helvetica, sans-serif">Модуль</text>
+  <text x="422" y="196" text-anchor="middle" font-size="9" font-family="Arial, Helvetica, sans-serif">«Темы»</text>
+  <rect x="494" y="164" width="100" height="44" fill="#fff" stroke="#000" stroke-width="1"/>
+  <text x="544" y="183" text-anchor="middle" font-size="9" font-family="Arial, Helvetica, sans-serif">Модуль</text>
+  <text x="544" y="196" text-anchor="middle" font-size="9" font-family="Arial, Helvetica, sans-serif">«Отчёты»</text>
+  <rect x="616" y="164" width="98" height="44" fill="#fff" stroke="#000" stroke-width="1"/>
+  <text x="665" y="183" text-anchor="middle" font-size="8.5" font-family="Arial, Helvetica, sans-serif">Модуль</text>
+  <text x="665" y="196" text-anchor="middle" font-size="8.5" font-family="Arial, Helvetica, sans-serif">«Дашборд»</text>
+  <line x1="56" y1="208" x2="56" y2="232" stroke="#000" stroke-width="1"/>
+  <line x1="178" y1="208" x2="178" y2="232" stroke="#000" stroke-width="1"/>
+  <line x1="300" y1="208" x2="300" y2="232" stroke="#000" stroke-width="1"/>
+  <line x1="422" y1="208" x2="422" y2="232" stroke="#000" stroke-width="1"/>
+  <line x1="544" y1="208" x2="544" y2="232" stroke="#000" stroke-width="1"/>
+  <line x1="665" y1="208" x2="665" y2="232" stroke="#000" stroke-width="1"/>
+  <line x1="360" y1="152" x2="360" y2="232" stroke="#000" stroke-width="1"/>
+  <line x1="56" y1="232" x2="665" y2="232" stroke="#000" stroke-width="1"/>
+  <rect x="6" y="232" width="100" height="48" fill="#fff" stroke="#000" stroke-width="1"/>
+  <text x="56" y="252" text-anchor="middle" font-size="8.5" font-family="Arial, Helvetica, sans-serif">Модуль «Журнал</text>
+  <text x="56" y="265" text-anchor="middle" font-size="8.5" font-family="Arial, Helvetica, sans-serif">аудита»</text>
+  <rect x="128" y="232" width="100" height="48" fill="#fff" stroke="#000" stroke-width="1"/>
+  <text x="178" y="252" text-anchor="middle" font-size="8.5" font-family="Arial, Helvetica, sans-serif">Модуль «Карточка</text>
+  <text x="178" y="265" text-anchor="middle" font-size="8.5" font-family="Arial, Helvetica, sans-serif">обращения»</text>
+  <rect x="250" y="232" width="100" height="48" fill="#fff" stroke="#000" stroke-width="1"/>
+  <text x="300" y="252" text-anchor="middle" font-size="9" font-family="Arial, Helvetica, sans-serif">Модуль</text>
+  <text x="300" y="265" text-anchor="middle" font-size="9" font-family="Arial, Helvetica, sans-serif">«Дубли»</text>
+  <rect x="372" y="232" width="100" height="48" fill="#fff" stroke="#000" stroke-width="1"/>
+  <text x="422" y="252" text-anchor="middle" font-size="8.5" font-family="Arial, Helvetica, sans-serif">Модуль</text>
+  <text x="422" y="265" text-anchor="middle" font-size="8.5" font-family="Arial, Helvetica, sans-serif">«Пользователи»</text>
+  <rect x="494" y="232" width="100" height="48" fill="#fff" stroke="#000" stroke-width="1"/>
+  <text x="544" y="252" text-anchor="middle" font-size="8.5" font-family="Arial, Helvetica, sans-serif">Модуль</text>
+  <text x="544" y="265" text-anchor="middle" font-size="8.5" font-family="Arial, Helvetica, sans-serif">«Вложения»</text>
+  <rect x="616" y="232" width="98" height="48" fill="#fff" stroke="#000" stroke-width="1"/>
+  <text x="665" y="252" text-anchor="middle" font-size="8.5" font-family="Arial, Helvetica, sans-serif">Модуль</text>
+  <text x="665" y="265" text-anchor="middle" font-size="8.5" font-family="Arial, Helvetica, sans-serif">«Ответы»</text>
+  <text x="360" y="310" text-anchor="middle" font-size="9" font-family="Arial, Helvetica, sans-serif">Направление связей: от функциональных модулей — к подсистеме хранения данных</text>
+  <line x1="360" y1="318" x2="360" y2="352" stroke="#000" stroke-width="1" marker-end="url(#arr21)"/>
+  <rect x="250" y="352" width="220" height="36" fill="#fff" stroke="#000" stroke-width="1"/>
+  <text x="360" y="374" text-anchor="middle" font-size="10" font-family="Arial, Helvetica, sans-serif">База данных ZhukovskyAppealsDb</text>
+</svg>
+<p class="caption"><strong>Рисунок 2.1.1</strong> – Схема функциональных модулей</p>
+</div>
+
+<p class="no-indent">Модуль «Окно авторизации» служит для аутентификации пользователей, проверки учётных данных и предоставления доступа к системе в соответствии с ролью (администратор или оператор).</p>
+<p class="no-indent">Модуль «Главное окно» предназначен для отображения основного интерфейса: боковой панели навигации, области с вкладками (TabControl), приветствия и подсказок по режиму доступа.</p>
+<p class="no-indent">Модуль «Обращения» обеспечивает просмотр реестра обращений, поиск и фильтрацию по статусу, регистрацию новых обращений и переход к детальной карточке.</p>
+<p class="no-indent">Модуль «Граждане» предназначен для ведения справочника заявителей и связи записей с обращениями.</p>
+<p class="no-indent">Модуль «Сотрудники» обеспечивает учёт исполнителей, подразделений и должностей.</p>
+<p class="no-indent">Модуль «Темы обращений» позволяет администрировать классификатор тем и сроки рассмотрения по умолчанию.</p>
+<p class="no-indent">Модуль «Отчёты» формирует сводные и аналитические выборки за период, поддерживает экспорт (в том числе в форматы для Excel/Word) и печать.</p>
+<p class="no-indent">Модуль «Журнал аудита» фиксирует значимые действия пользователей в системе (для роли администратора).</p>
+<p class="no-indent">Модуль «Карточка обращения» объединяет просмотр реквизитов обращения, назначение исполнителя, смену статуса, закрытие с ответом и печать карточки.</p>
+<p class="no-indent">Модуль «Дубли» реализует поиск потенциально дублирующих записей граждан по телефону, электронной почте и паспорту.</p>
+<p class="no-indent">Модуль «Пользователи» (доступен администратору) предназначен для управления учётными записями: создание, сброс пароля, смена роли, блокировка.</p>
+
+<h2>2.2 Разработка структуры данных</h2>
+<p>Проектирование логической модели данных представляет собой фундаментальный этап разработки информационной системы, определяющий эффективность работы с данными на всех уровнях. В ходе проектирования особое внимание было уделено оптимальной организации таблиц, что обеспечивает сохранение целостности данных, эффективный доступ к информации и минимизацию использования ресурсов за счёт отказа от избыточных структур. На рисунке 2.2.1 представлена схема взаимосвязей между основными сущностями базы данных:</p>
+
+<div class="figure-wrap">
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="420" viewBox="0 0 760 420" role="img" aria-label="Схема данных">
+  <defs>
+    <marker id="erk" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+      <path d="M0,0 L8,4.5 L0,9 z" fill="#000"/>
+    </marker>
+  </defs>
+  <rect width="760" height="420" fill="#fff" stroke="#000" stroke-width="1"/>
+  <text x="380" y="22" text-anchor="middle" font-size="11" font-family="Arial, Helvetica, sans-serif" font-weight="bold">Схема данных</text>
+  <rect x="300" y="170" width="160" height="56" fill="#fff" stroke="#000" stroke-width="1"/>
+  <text x="380" y="198" text-anchor="middle" font-size="11" font-family="Arial, Helvetica, sans-serif">Appeals</text>
+  <text x="380" y="214" text-anchor="middle" font-size="10" font-family="Arial, Helvetica, sans-serif">(Обращения)</text>
+  <rect x="40" y="175" width="130" height="48" fill="#fff" stroke="#000" stroke-width="1"/>
+  <text x="105" y="203" text-anchor="middle" font-size="11" font-family="Arial, Helvetica, sans-serif">Citizens</text>
+  <rect x="560" y="55" width="150" height="44" fill="#fff" stroke="#000" stroke-width="1"/>
+  <text x="635" y="81" text-anchor="middle" font-size="11" font-family="Arial, Helvetica, sans-serif">AppealTopics</text>
+  <rect x="560" y="295" width="150" height="44" fill="#fff" stroke="#000" stroke-width="1"/>
+  <text x="635" y="321" text-anchor="middle" font-size="11" font-family="Arial, Helvetica, sans-serif">AppealStatuses</text>
+  <rect x="55" y="40" width="110" height="42" fill="#fff" stroke="#000" stroke-width="1"/>
+  <text x="110" y="64" text-anchor="middle" font-size="11" font-family="Arial, Helvetica, sans-serif">Users</text>
+  <rect x="200" y="35" width="100" height="38" fill="#fff" stroke="#000" stroke-width="1"/>
+  <text x="250" y="58" text-anchor="middle" font-size="11" font-family="Arial, Helvetica, sans-serif">Roles</text>
+  <rect x="165" y="88" width="120" height="36" fill="#fff" stroke="#000" stroke-width="1"/>
+  <text x="225" y="110" text-anchor="middle" font-size="10" font-family="Arial, Helvetica, sans-serif">UserRoles</text>
+  <rect x="40" y="310" width="130" height="48" fill="#fff" stroke="#000" stroke-width="1"/>
+  <text x="105" y="338" text-anchor="middle" font-size="11" font-family="Arial, Helvetica, sans-serif">Employees</text>
+  <rect x="285" y="300" width="190" height="44" fill="#fff" stroke="#000" stroke-width="1"/>
+  <text x="380" y="326" text-anchor="middle" font-size="10" font-family="Arial, Helvetica, sans-serif">AppealAssignments</text>
+  <rect x="545" y="155" width="175" height="50" fill="#fff" stroke="#000" stroke-width="1"/>
+  <text x="632" y="176" text-anchor="middle" font-size="10" font-family="Arial, Helvetica, sans-serif">AppealStatusHistory</text>
+  <text x="632" y="192" text-anchor="middle" font-size="9" font-family="Arial, Helvetica, sans-serif">(история статусов)</text>
+  <line x1="170" y1="199" x2="300" y2="198" stroke="#000" stroke-width="1" marker-end="url(#erk)"/>
+  <text x="220" y="190" font-size="10" font-family="Arial, Helvetica, sans-serif">1</text>
+  <text x="275" y="190" font-size="10" font-family="Arial, Helvetica, sans-serif">M</text>
+  <line x1="560" y1="99" x2="420" y2="170" stroke="#000" stroke-width="1" marker-end="url(#erk)"/>
+  <text x="500" y="120" font-size="10" font-family="Arial, Helvetica, sans-serif">1</text>
+  <text x="455" y="155" font-size="10" font-family="Arial, Helvetica, sans-serif">M</text>
+  <line x1="560" y1="317" x2="420" y2="226" stroke="#000" stroke-width="1" marker-end="url(#erk)"/>
+  <text x="500" y="300" font-size="10" font-family="Arial, Helvetica, sans-serif">1</text>
+  <text x="455" y="245" font-size="10" font-family="Arial, Helvetica, sans-serif">M</text>
+  <line x1="110" y1="82" x2="225" y2="88" stroke="#000" stroke-width="1" marker-end="url(#erk)"/>
+  <text x="150" y="88" font-size="10" font-family="Arial, Helvetica, sans-serif">M</text>
+  <line x1="250" y1="73" x2="225" y2="88" stroke="#000" stroke-width="1" marker-end="url(#erk)"/>
+  <text x="240" y="78" font-size="10" font-family="Arial, Helvetica, sans-serif">M</text>
+  <line x1="110" y1="82" x2="300" y2="190" stroke="#000" stroke-width="1" marker-end="url(#erk)"/>
+  <text x="190" y="130" font-size="10" font-family="Arial, Helvetica, sans-serif">1</text>
+  <text x="255" y="168" font-size="10" font-family="Arial, Helvetica, sans-serif">M</text>
+  <line x1="170" y1="334" x2="285" y2="322" stroke="#000" stroke-width="1" marker-end="url(#erk)"/>
+  <text x="210" y="318" font-size="10" font-family="Arial, Helvetica, sans-serif">1</text>
+  <text x="265" y="318" font-size="10" font-family="Arial, Helvetica, sans-serif">M</text>
+  <line x1="380" y1="226" x2="380" y2="300" stroke="#000" stroke-width="1" marker-end="url(#erk)"/>
+  <text x="392" y="258" font-size="10" font-family="Arial, Helvetica, sans-serif">1</text>
+  <text x="392" y="288" font-size="10" font-family="Arial, Helvetica, sans-serif">M</text>
+  <line x1="460" y1="198" x2="545" y2="180" stroke="#000" stroke-width="1" marker-end="url(#erk)"/>
+  <text x="495" y="184" font-size="10" font-family="Arial, Helvetica, sans-serif">1</text>
+  <text x="520" y="178" font-size="10" font-family="Arial, Helvetica, sans-serif">M</text>
+</svg>
+<p class="caption"><strong>Рисунок 2.2.1</strong> – Схема данных</p>
+</div>
+
+<p class="no-indent">Ниже приведены спецификации <strong>всех 15 таблиц</strong> базы данных <code>ZhukovskyAppealsDb</code> (таблицы 2.2.1–2.2.15). Перечень полей соответствует скриптам инициализации <code>db/001_init.sql</code> и расширения <code>db/002_upgrade_normalization.sql</code>.</p>
+
+<p class="caption" style="margin-top:1.2em;"><strong>Таблица 2.2.1</strong> – Спецификация таблицы «Appeals»</p>
+<table class="spec">
+  <tr><th>Имя поля</th><th>Тип</th><th>Размер</th><th>Описание</th></tr>
+  <tr><td>AppealId</td><td>INT</td><td>Авто</td><td>Идентификатор обращения</td></tr>
+  <tr><td>CitizenId</td><td>INT</td><td>—</td><td>Внешний ключ на Citizens</td></tr>
+  <tr><td>TopicId</td><td>INT</td><td>—</td><td>Внешний ключ на AppealTopics</td></tr>
+  <tr><td>Description</td><td>NVARCHAR</td><td>MAX</td><td>Текст обращения</td></tr>
+  <tr><td>ReceivedDate</td><td>DATE</td><td>—</td><td>Дата регистрации</td></tr>
+  <tr><td>DueDate</td><td>DATE</td><td>—</td><td>Контрольный срок</td></tr>
+  <tr><td>StatusId</td><td>INT</td><td>—</td><td>Внешний ключ на AppealStatuses</td></tr>
+  <tr><td>CreatedByUserId</td><td>INT</td><td>—</td><td>Пользователь, зарегистрировавший обращение</td></tr>
+  <tr><td>CreatedAt</td><td>DATETIME2</td><td>—</td><td>Момент создания записи</td></tr>
+  <tr><td>UpdatedAt</td><td>DATETIME2</td><td>—</td><td>Момент последнего обновления</td></tr>
+  <tr><td>RegistrationNumber</td><td>NVARCHAR</td><td>50</td><td>Регистрационный номер (расширение схемы)</td></tr>
+  <tr><td>Channel</td><td>NVARCHAR</td><td>50</td><td>Канал обращения</td></tr>
+  <tr><td>PriorityCode</td><td>NVARCHAR</td><td>20</td><td>Код приоритета</td></tr>
+</table>
+
+<p class="caption"><strong>Таблица 2.2.2</strong> – Спецификация таблицы «Citizens»</p>
+<table class="spec">
+  <tr><th>Имя поля</th><th>Тип</th><th>Размер</th><th>Описание</th></tr>
+  <tr><td>CitizenId</td><td>INT</td><td>Авто</td><td>Идентификатор гражданина</td></tr>
+  <tr><td>LastName, FirstName, MiddleName</td><td>NVARCHAR</td><td>100</td><td>Фамилия, имя, отчество</td></tr>
+  <tr><td>FullName</td><td>NVARCHAR</td><td>200</td><td>Полное ФИО</td></tr>
+  <tr><td>Address</td><td>NVARCHAR</td><td>400</td><td>Адрес</td></tr>
+  <tr><td>Phone</td><td>NVARCHAR</td><td>50</td><td>Телефон</td></tr>
+  <tr><td>Email</td><td>NVARCHAR</td><td>150</td><td>Электронная почта</td></tr>
+  <tr><td>BirthDate</td><td>DATE</td><td>—</td><td>Дата рождения</td></tr>
+  <tr><td>PassportNumber</td><td>NVARCHAR</td><td>20</td><td>Серия и номер паспорта</td></tr>
+  <tr><td>CreatedAt</td><td>DATETIME2</td><td>—</td><td>Дата внесения в справочник</td></tr>
+</table>
+
+<p class="caption"><strong>Таблица 2.2.3</strong> – Спецификация таблицы «Users»</p>
+<table class="spec">
+  <tr><th>Имя поля</th><th>Тип</th><th>Размер</th><th>Описание</th></tr>
+  <tr><td>UserId</td><td>INT</td><td>Авто</td><td>Идентификатор пользователя</td></tr>
+  <tr><td>Login</td><td>NVARCHAR</td><td>100</td><td>Уникальный логин</td></tr>
+  <tr><td>PasswordHash</td><td>VARBINARY</td><td>256</td><td>Хэш пароля</td></tr>
+  <tr><td>PasswordSalt</td><td>VARBINARY</td><td>128</td><td>Соль для PBKDF2</td></tr>
+  <tr><td>IsActive</td><td>BIT</td><td>—</td><td>Признак активности учётной записи</td></tr>
+  <tr><td>CreatedAt</td><td>DATETIME2</td><td>—</td><td>Дата создания</td></tr>
+</table>
+
+<p class="caption"><strong>Таблица 2.2.4</strong> – Спецификация таблицы «Employees»</p>
+<table class="spec">
+  <tr><th>Имя поля</th><th>Тип</th><th>Размер</th><th>Описание</th></tr>
+  <tr><td>EmployeeId</td><td>INT</td><td>Авто</td><td>Идентификатор сотрудника</td></tr>
+  <tr><td>LastName, FirstName, MiddleName</td><td>NVARCHAR</td><td>100</td><td>ФИО (раздельно)</td></tr>
+  <tr><td>FullName</td><td>NVARCHAR</td><td>200</td><td>Полное ФИО</td></tr>
+  <tr><td>DepartmentId</td><td>INT</td><td>—</td><td>Внешний ключ на Departments</td></tr>
+  <tr><td>PositionId</td><td>INT</td><td>—</td><td>Внешний ключ на Positions</td></tr>
+  <tr><td>WorkPhone, Email</td><td>NVARCHAR</td><td>50 / 150</td><td>Контакты</td></tr>
+  <tr><td>UserId</td><td>INT</td><td>—</td><td>Внешний ключ на Users (опционально, NULL)</td></tr>
+  <tr><td>IsActive</td><td>BIT</td><td>—</td><td>Признак активности</td></tr>
+</table>
+
+<p class="caption"><strong>Таблица 2.2.5</strong> – Спецификация таблицы «AppealTopics»</p>
+<table class="spec">
+  <tr><th>Имя поля</th><th>Тип</th><th>Размер</th><th>Описание</th></tr>
+  <tr><td>TopicId</td><td>INT</td><td>Авто</td><td>Идентификатор темы</td></tr>
+  <tr><td>Name</td><td>NVARCHAR</td><td>200</td><td>Наименование темы</td></tr>
+  <tr><td>DefaultDueDays</td><td>INT</td><td>—</td><td>Срок рассмотрения по умолчанию, дней</td></tr>
+</table>
+
+<p class="caption"><strong>Таблица 2.2.6</strong> – Спецификация таблицы «AppealAssignments»</p>
+<table class="spec">
+  <tr><th>Имя поля</th><th>Тип</th><th>Размер</th><th>Описание</th></tr>
+  <tr><td>AssignmentId</td><td>INT</td><td>Авто</td><td>Идентификатор назначения</td></tr>
+  <tr><td>AppealId</td><td>INT</td><td>—</td><td>Обращение</td></tr>
+  <tr><td>EmployeeId</td><td>INT</td><td>—</td><td>Исполнитель</td></tr>
+  <tr><td>AssignedByUserId</td><td>INT</td><td>—</td><td>Кто назначил</td></tr>
+  <tr><td>AssignedAt</td><td>DATETIME2</td><td>—</td><td>Время назначения</td></tr>
+  <tr><td>IsCurrent</td><td>BIT</td><td>—</td><td>Текущее назначение</td></tr>
+</table>
+
+<p class="caption"><strong>Таблица 2.2.7</strong> – Спецификация таблицы «AuditLog»</p>
+<table class="spec">
+  <tr><th>Имя поля</th><th>Тип</th><th>Размер</th><th>Описание</th></tr>
+  <tr><td>AuditId</td><td>BIGINT</td><td>Авто</td><td>Идентификатор записи журнала</td></tr>
+  <tr><td>UserId</td><td>INT</td><td>—</td><td>Внешний ключ на Users (допускает NULL)</td></tr>
+  <tr><td>ActionType</td><td>NVARCHAR</td><td>100</td><td>Тип действия</td></tr>
+  <tr><td>EntityName</td><td>NVARCHAR</td><td>100</td><td>Сущность</td></tr>
+  <tr><td>EntityId</td><td>NVARCHAR</td><td>100</td><td>Идентификатор объекта</td></tr>
+  <tr><td>Details</td><td>NVARCHAR</td><td>MAX</td><td>Детализация</td></tr>
+  <tr><td>CreatedAt</td><td>DATETIME2</td><td>—</td><td>Время события</td></tr>
+</table>
+
+<p class="caption"><strong>Таблица 2.2.8</strong> – Спецификация таблицы «OutgoingResponses»</p>
+<table class="spec">
+  <tr><th>Имя поля</th><th>Тип</th><th>Размер</th><th>Описание</th></tr>
+  <tr><td>ResponseId</td><td>INT</td><td>Авто</td><td>Идентификатор ответа</td></tr>
+  <tr><td>AppealId</td><td>INT</td><td>—</td><td>Обращение (уникальная связь)</td></tr>
+  <tr><td>ResponseNumber</td><td>NVARCHAR</td><td>100</td><td>Номер исходящего</td></tr>
+  <tr><td>ResponseDate</td><td>DATE</td><td>—</td><td>Дата ответа</td></tr>
+  <tr><td>ResponseText</td><td>NVARCHAR</td><td>MAX</td><td>Текст ответа заявителю</td></tr>
+  <tr><td>SignedByEmployeeId</td><td>INT</td><td>—</td><td>Внешний ключ на Employees (подписант)</td></tr>
+</table>
+
+<p class="caption"><strong>Таблица 2.2.9</strong> – Спецификация таблицы «Roles»</p>
+<table class="spec">
+  <tr><th>Имя поля</th><th>Тип</th><th>Размер</th><th>Описание</th></tr>
+  <tr><td>RoleId</td><td>INT</td><td>Авто</td><td>Идентификатор роли</td></tr>
+  <tr><td>Code</td><td>NVARCHAR</td><td>50</td><td>Символьный код роли (уникальный)</td></tr>
+  <tr><td>Name</td><td>NVARCHAR</td><td>100</td><td>Наименование роли</td></tr>
+</table>
+
+<p class="caption"><strong>Таблица 2.2.10</strong> – Спецификация таблицы «UserRoles»</p>
+<table class="spec">
+  <tr><th>Имя поля</th><th>Тип</th><th>Размер</th><th>Описание</th></tr>
+  <tr><td>UserId</td><td>INT</td><td>—</td><td>Внешний ключ на Users, часть составного PK</td></tr>
+  <tr><td>RoleId</td><td>INT</td><td>—</td><td>Внешний ключ на Roles, часть составного PK</td></tr>
+</table>
+
+<p class="caption"><strong>Таблица 2.2.11</strong> – Спецификация таблицы «Departments»</p>
+<table class="spec">
+  <tr><th>Имя поля</th><th>Тип</th><th>Размер</th><th>Описание</th></tr>
+  <tr><td>DepartmentId</td><td>INT</td><td>Авто</td><td>Идентификатор подразделения</td></tr>
+  <tr><td>Name</td><td>NVARCHAR</td><td>200</td><td>Наименование (уникальное)</td></tr>
+</table>
+
+<p class="caption"><strong>Таблица 2.2.12</strong> – Спецификация таблицы «Positions»</p>
+<table class="spec">
+  <tr><th>Имя поля</th><th>Тип</th><th>Размер</th><th>Описание</th></tr>
+  <tr><td>PositionId</td><td>INT</td><td>Авто</td><td>Идентификатор должности</td></tr>
+  <tr><td>Name</td><td>NVARCHAR</td><td>200</td><td>Наименование (уникальное)</td></tr>
+</table>
+
+<p class="caption"><strong>Таблица 2.2.13</strong> – Спецификация таблицы «AppealStatuses»</p>
+<table class="spec">
+  <tr><th>Имя поля</th><th>Тип</th><th>Размер</th><th>Описание</th></tr>
+  <tr><td>StatusId</td><td>INT</td><td>Авто</td><td>Идентификатор статуса</td></tr>
+  <tr><td>Code</td><td>NVARCHAR</td><td>50</td><td>Символьный код (уникальный)</td></tr>
+  <tr><td>Name</td><td>NVARCHAR</td><td>100</td><td>Наименование для отображения</td></tr>
+</table>
+
+<p class="caption"><strong>Таблица 2.2.14</strong> – Спецификация таблицы «AppealStatusHistory»</p>
+<table class="spec">
+  <tr><th>Имя поля</th><th>Тип</th><th>Размер</th><th>Описание</th></tr>
+  <tr><td>HistoryId</td><td>INT</td><td>Авто</td><td>Идентификатор записи истории</td></tr>
+  <tr><td>AppealId</td><td>INT</td><td>—</td><td>Внешний ключ на Appeals</td></tr>
+  <tr><td>StatusId</td><td>INT</td><td>—</td><td>Внешний ключ на AppealStatuses</td></tr>
+  <tr><td>ChangedByUserId</td><td>INT</td><td>—</td><td>Внешний ключ на Users</td></tr>
+  <tr><td>ChangedAt</td><td>DATETIME2</td><td>—</td><td>Время смены статуса</td></tr>
+  <tr><td>Comment</td><td>NVARCHAR</td><td>1000</td><td>Комментарий к переходу</td></tr>
+</table>
+
+<p class="caption"><strong>Таблица 2.2.15</strong> – Спецификация таблицы «Attachments»</p>
+<table class="spec">
+  <tr><th>Имя поля</th><th>Тип</th><th>Размер</th><th>Описание</th></tr>
+  <tr><td>AttachmentId</td><td>INT</td><td>Авто</td><td>Идентификатор вложения</td></tr>
+  <tr><td>AppealId</td><td>INT</td><td>—</td><td>Внешний ключ на Appeals</td></tr>
+  <tr><td>FileName</td><td>NVARCHAR</td><td>255</td><td>Имя файла</td></tr>
+  <tr><td>FilePath</td><td>NVARCHAR</td><td>400</td><td>Путь хранения</td></tr>
+  <tr><td>UploadedAt</td><td>DATETIME2</td><td>—</td><td>Дата загрузки</td></tr>
+</table>
+
+<h2>2.3 Конструирование пользовательского интерфейса</h2>
+<p>В <strong>пункте 2.3</strong> описывается только <strong>графический интерфейс</strong> приложения (окна, панели, элементы управления). Перечень таблиц, полей и ключей базы данных приведён в <strong>пункте 2.2</strong> (таблицы 2.2.1–2.2.15). Ранее в тексте фигурировало восемь таблиц как «ключевой фрагмент» схемы — это относилось к п. 2.2, а не к описанию интерфейса в п. 2.3.</p>
+
+<p>Разработанный программный продукт реализован как настольное приложение Windows Forms. После запуска пользователь работает с модальным окном авторизации, затем с главным окном единого документа (SDI): боковая панель переключает функциональные разделы, а содержимое разделов отображается во вложенном наборе вкладок (TabControl). Такой подход обеспечивает наглядную навигацию без использования классического MDI-интерфейса.</p>
+
+<p class="no-indent">Окно «Авторизация» состоит из следующих компонентов (рисунок 2.3.1):</p>
+<ul>
+  <li>lblLogin – надпись «Логин»;</li>
+  <li>_loginBox – поле ввода логина;</li>
+  <li>lblPassword – надпись «Пароль»;</li>
+  <li>_passwordBox – поле ввода пароля (маскирование символов);</li>
+  <li>button – кнопка «Войти», выполняющая проверку учётных данных и закрытие формы с результатом успешного входа.</li>
+</ul>
+<p class="caption"><strong>Рисунок 2.3.1</strong> – Окно авторизации <em>(вставьте скриншот из запущенного приложения)</em></p>
+
+<p class="no-indent">Главное окно состоит из следующих компонентов (рисунок 2.3.2):</p>
+<ul>
+  <li>sideMenu – левая панель навигации с кнопками разделов;</li>
+  <li>кнопки меню: «Отчёты», «Карточка обращения», «Журнал аудита», «Темы обращений», «Сотрудники», «Граждане», «Обращения», «Главное меню», «Дубли», «Пользователи» (только для администратора);</li>
+  <li>topHeader – верхняя панель с приветствием (_welcomeLabel) и подсказкой по роли (_operatorHint);</li>
+  <li>_contentTabs – контейнер вкладок с модулями дашборда, реестров, отчётов и др.;</li>
+  <li>сетки DataGridView для табличного отображения данных по разделам (_appealsGrid, _citizensGrid, _employeesGrid и др.).</li>
+</ul>
+<p class="caption"><strong>Рисунок 2.3.2</strong> – Главное окно программы <em>(вставьте скриншот)</em></p>
+
+<p class="no-indent">Модуль «Обращения» включает (рисунок 2.3.3):</p>
+<ul>
+  <li>_appealsGrid – таблица реестра обращений;</li>
+  <li>_appealsSearchBox – поле текстового поиска;</li>
+  <li>_statusFilter – выпадающий список фильтра по статусу;</li>
+  <li>кнопки быстрых действий и перехода к регистрации нового обращения (в составе страницы модуля).</li>
+</ul>
+<p class="caption"><strong>Рисунок 2.3.3</strong> – Модуль «Обращения» <em>(вставьте скриншот)</em></p>
+
+<h2>2.4 Разработка программного кода</h2>
+
+<h3>2.4.1 Основные алгоритмические решения</h3>
+<p>Программа реализует комплекс функций для учёта обращений граждан, включая авторизацию, ведение справочников, работу с реестром обращений, контроль сроков, отчётность и аудит. Для выполнения этих задач разработаны следующие ключевые алгоритмы:</p>
+<ul>
+  <li>алгоритм авторизации по логину и паролю с проверкой роли;</li>
+  <li>алгоритм отображения главного меню (дашборд) и обновления метрик;</li>
+  <li>алгоритм работы с реестром обращений (загрузка, поиск, фильтрация);</li>
+  <li>алгоритм регистрации обращения и назначения исполнителя;</li>
+  <li>алгоритм смены статуса обращения и закрытия с фиксацией ответа;</li>
+  <li>алгоритм ведения справочников граждан, сотрудников и тем;</li>
+  <li>алгоритм формирования отчётов за период и экспорта в файлы;</li>
+  <li>алгоритм печати отчёта и карточки обращения;</li>
+  <li>алгоритм поиска дубликатов заявителей;</li>
+  <li>алгоритм журналирования действий пользователя (аудит);</li>
+  <li>алгоритм администрирования пользователей (для роли администратора).</li>
+</ul>
+<p class="no-indent">Список основных обработчиков и сервисных методов приведён в таблице 2.4.1.</p>
+
+<p class="caption"><strong>Таблица 2.4.1</strong> – Описание основных функций и процедур</p>
+<table class="spec">
+  <tr><th>Процедура/функция</th><th>Входные данные</th><th>Назначение</th></tr>
+  <tr><td>void Main()</td><td>—</td><td>Точка входа: создание фабрики подключений, инициализация БД, вызов окна входа и главной формы</td></tr>
+  <tr><td>void LoginForm.OnLoginClick</td><td>object sender, EventArgs e</td><td>Авторизация: вызов AuthService.Login, установка результата диалога</td></tr>
+  <tr><td>SessionContext AuthService.Login</td><td>string login, string password</td><td>Проверка учётных данных через репозиторий</td></tr>
+  <tr><td>void MainForm.SwitchModule</td><td>ключ раздела</td><td>Переключение видимой вкладки по выбору бокового меню</td></tr>
+  <tr><td>void MainForm.LoadAll / частные Load*</td><td>—</td><td>Загрузка данных в таблицы интерфейса из репозиториев</td></tr>
+  <tr><td>void MainForm.BuildSummary (и аналоги)</td><td>период, тип отчёта</td><td>Формирование набора данных отчёта</td></tr>
+  <tr><td>string ReportExportService.ExportToExcelLikeCsv</td><td>DataTable, путь</td><td>Экспорт отчёта в CSV</td></tr>
+  <tr><td>string ReportExportService.ExportToWordRtf</td><td>DataTable, путь</td><td>Экспорт в RTF</td></tr>
+  <tr><td>SqlConnection DbConnectionFactory.Create</td><td>—</td><td>Создание подключения к БД по строке из файла, переменной окружения или конфигурации</td></tr>
+  <tr><td>void MainForm.AddAppeal / редакторы форм</td><td>данные форм</td><td>Регистрация и изменение обращений и справочников</td></tr>
+  <tr><td>методы печати в MainForm</td><td>PrintPageEventArgs</td><td>Формирование макета печати отчёта и карточки обращения</td></tr>
+</table>
+
+<h3>2.4.2 Обработка ввода данных</h3>
+<p>Функции, включающие в себя обработку входных данных и проверку корректности:</p>
+<ul>
+  <li><strong>AuthService.Login</strong> – проверка непустых учётных данных и сопоставление с записью в БД; при ошибке возвращается пустая сессия;</li>
+  <li><strong>LoginForm.OnLoginClick</strong> – получение текста из полей ввода, вызов сервиса авторизации, отображение предупреждения при неверном пароле;</li>
+  <li><strong>репозитории обращений и справочников</strong> – параметризованные SQL-запросы при вводе данных в формах редактирования, исключающие инъекции;</li>
+  <li><strong>фильтрация реестра обращений</strong> – реакция на изменение текста поиска и выбранного статуса с перестроением источника данных для сетки.</li>
+</ul>
+
+<p class="no-indent">− <strong>LoginForm.OnLoginClick</strong> – входные параметры object sender, EventArgs e, обработка нажатия кнопки «Войти» с проверкой результата авторизации:</p>
+<div class="code">private void OnLoginClick(object sender, EventArgs e)
+{
+    var session = _authService.Login(_loginBox.Text.Trim(), _passwordBox.Text);
+    if (session == null)
+    {
+        MessageBox.Show("Неверный логин или пароль.", "Ошибка",
+            MessageBoxButtons.OK, MessageBoxIcon.Error);
+        return;
+    }
+    Session = session;
+    DialogResult = DialogResult.OK;
+    Close();
+}</div>
+
+<p class="no-indent">− <strong>AuthService.Login</strong> – функция проверки учётных данных через репозиторий:</p>
+<div class="code">public SessionContext Login(string login, string password)
+{
+    var result = _authRepository.Validate(login, password);
+    if (!result.isSuccess) return null;
+    return new SessionContext { UserId = result.userId, RoleCode = result.roleCode };
+}</div>
+
+<p class="no-indent">− <strong>AuthRepository.Validate</strong> – функция чтения учётной записи из БД и сравнения хэша пароля:</p>
+<div class="code">public (bool isSuccess, int userId, string roleCode) Validate(string login, string password)
+{
+    using (var con = _factory.Create())
+    using (var cmd = new SqlCommand(@"
+SELECT TOP(1) u.UserId, u.PasswordHash, u.PasswordSalt, r.Code
+FROM dbo.Users u
+JOIN dbo.UserRoles ur ON ur.UserId = u.UserId
+JOIN dbo.Roles r ON r.RoleId = ur.RoleId
+WHERE u.Login = @Login AND u.IsActive = 1;", con))
+    {
+        cmd.Parameters.AddWithValue("@Login", login);
+        con.Open();
+        using (var reader = cmd.ExecuteReader())
+        {
+            if (!reader.Read()) return (false, 0, string.Empty);
+            var userId = reader.GetInt32(0);
+            var hash = (byte[])reader[1];
+            var salt = (byte[])reader[2];
+            var role = reader.GetString(3);
+            var passwordHash = _hasher.Hash(password, salt);
+            var ok = SlowEquals(hash, passwordHash);
+            return (ok, ok ? userId : 0, ok ? role : string.Empty);
+        }
+    }
+}</div>
+
+<h3>2.4.3 Организация хранения данных</h3>
+<p>Чтение, добавление, изменение и удаление данных осуществляется за счёт СУБД Microsoft SQL Server. Доступ к базе данных выполняется через класс <strong>DbConnectionFactory</strong>, который формирует объект <strong>SqlConnection</strong> по строке подключения (приоритет: файл DatabaseConnection.txt рядом с исполняемым файлом, переменная окружения VLADIK_DB_CONNECTION, затем запись MainDb в конфигурации). Взаимодействие с базой данных организовано средствами ADO.NET и классов-репозиториев в сборке Infrastructure. Описание ряда функций приведено в таблице 2.4.2.</p>
+
+<p class="caption"><strong>Таблица 2.4.2</strong> – Описание основных функций и процедур доступа к данным</p>
+<table class="spec">
+  <tr><th>Функция/процедура</th><th>Входные данные</th><th>Назначение</th></tr>
+  <tr><td>static string DbConnectionFactory.ResolveConnectionString</td><td>—</td><td>Получение строки подключения из файла, переменной среды или конфигурации</td></tr>
+  <tr><td>SqlConnection DbConnectionFactory.Create</td><td>—</td><td>Создание подключения к БД</td></tr>
+  <tr><td>(tuple) AuthRepository.Validate</td><td>string login, string password</td><td>Аутентификация пользователя, проверка хэша пароля</td></tr>
+  <tr><td>методы AppealRepository</td><td>идентификаторы, фильтры, даты</td><td>Выборка и изменение данных по обращениям, истории статусов, назначениям</td></tr>
+  <tr><td>методы DirectoryRepository</td><td>сущности справочников</td><td>CRUD по гражданам, сотрудникам, темам, подразделениям</td></tr>
+  <tr><td>bool DatabaseInitializer.IsInitialized</td><td>—</td><td>Проверка готовности схемы БД при запуске</td></tr>
+  <tr><td>void DatabaseInitializer.EnsureExtendedSchema</td><td>—</td><td>Приведение схемы к расширенному виду при необходимости</td></tr>
+  <tr><td>методы записи аудита в репозиториях</td><td>пользователь, действие, сущность</td><td>Фиксация операций в AuditLog</td></tr>
+  <tr><td>хранимые процедуры dbo.sp_*</td><td>параметры обращения</td><td>Транзакционная регистрация и закрытие обращений на стороне СУБД</td></tr>
+</table>
+
+<h2>2.5 Тестирование системы</h2>
+<p>Цель тестирования заключается в обеспечении корректной работы программы для автоматизированного учёта обращений граждан в администрацию. Тестирование направлено на проверку функциональности графического интерфейса, выявление и устранение возможных ошибок, а также проверку корректности обработки и валидации пользовательского ввода. Основная задача состоит в том, чтобы гарантировать надёжность и устойчивость системы при различных сценариях использования.</p>
+<p>Тестирование программного продукта проводилось в трёх ситуациях:</p>
+<ul>
+  <li>проверка в нормальных условиях;</li>
+  <li>проверка в экстремальных условиях;</li>
+  <li>проверка в исключительных ситуациях.</li>
+</ul>
+
+<p>Проверку программы в <strong>нормальных условиях</strong> проведём на примере авторизации в системе при заполнении всех полей корректными данными пользователя (логин и пароль учётной записи с ролью «Администратор» или «Сотрудник»). На рисунке 2.5.1 представлено заполнение полей данных в окне авторизации.</p>
+<div class="figure-wrap">
+  <div class="screenshot-placeholder">Вставьте скриншот: окно авторизации с заполненными полями «Логин» и «Пароль»</div>
+  <p class="caption"><strong>Рисунок 2.5.1</strong> – Заполнение полей данных в окне авторизации</p>
+</div>
+
+<p>После нажатия кнопки «Войти» при корректных учётных данных открывается главное окно программы с доступом к модулям в соответствии с ролью пользователя. На рисунке 2.5.2 представлен результат работы программы в нормальных условиях.</p>
+<div class="figure-wrap">
+  <div class="screenshot-placeholder">Вставьте скриншот: главное окно VLADIK после успешного входа (дашборд или реестр обращений)</div>
+  <p class="caption"><strong>Рисунок 2.5.2</strong> – Результат работы программы в нормальных условиях</p>
+</div>
+
+<p>Проверку программы в <strong>экстремальных условиях</strong> проведём на примере регистрации нового обращения, когда обязательные поля (заявитель, тема, текст обращения, дата поступления, исполнитель) не заполнены или заполнены некорректно. На рисунке 2.5.3 представлен результат работы программы в экстремальных условиях: система не сохраняет запись и выводит предупреждение пользователю.</p>
+<div class="figure-wrap">
+  <div class="screenshot-placeholder">Вставьте скриншот: форма регистрации обращения с пустыми полями и сообщением об ошибке валидации</div>
+  <p class="caption"><strong>Рисунок 2.5.3</strong> – Результат работы программы в экстремальных условиях</p>
+</div>
+
+<p>Проверку программы в <strong>исключительных ситуациях</strong> проведём на примере удаления записи из справочника «Граждане», когда удаляемая запись не выбрана в таблице. На рисунке 2.5.4 представлен результат работы программы в исключительных ситуациях.</p>
+<div class="figure-wrap">
+  <div class="screenshot-placeholder">Вставьте скриншот: модуль «Граждане», отсутствует выделение строки, сообщение «Выберите запись…»</div>
+  <p class="caption"><strong>Рисунок 2.5.4</strong> – Результат работы программы в исключительных ситуациях</p>
+</div>
+
+<p>Дополнительно были проверены сценарии: фильтрация реестра обращений по статусу, формирование сводного отчёта за период с экспортом в CSV/RTF/PDF, закрытие обращения с регистрацией исходящего ответа, поиск дубликатов граждан, просмотр журнала аудита (для администратора). Выявленные в ходе тестирования замечания по интерфейсу и сообщениям пользователю устранены; критических ошибок, препятствующих эксплуатации, не обнаружено.</p>
+
+<h1 class="conclusion">ЗАКЛЮЧЕНИЕ</h1>
+<p>В ходе выполнения работы по преддипломной практике была достигнута поставленная цель – разработана автоматизированная информационная система «VLADIK» для учёта обращений граждан в администрацию. Созданное программное решение позволяет регистрировать обращения, вести справочники заявителей и исполнителей, контролировать сроки рассмотрения, назначать ответственных сотрудников, фиксировать историю статусов и исходящие ответы, формировать отчётность и вести журнал действий пользователей. Это обеспечивает повышение прозрачности работы с обращениями, сокращение времени на поиск информации и снижение риска потери данных.</p>
+<p>В процессе работы были решены следующие задачи:</p>
+<ul>
+  <li>сбор и анализ информации по предметной области учёта обращений граждан;</li>
+  <li>исследование программ-аналогов и обоснование необходимости собственной разработки;</li>
+  <li>разработка технического задания и проектирование архитектуры программной системы;</li>
+  <li>проектирование структуры базы данных и реализация схемы в СУБД MS SQL Server;</li>
+  <li>конструирование пользовательского интерфейса на платформе Windows Forms;</li>
+  <li>разработка программного кода, включая слой доступа к данным, бизнес-логику и отчётность;</li>
+  <li>тестирование системы в нормальных, экстремальных и исключительных ситуациях;</li>
+  <li>подготовка программной документации (руководства программиста и пользователя).</li>
+</ul>
+<p>Разработанный программный продукт обладает следующими основными функциями:</p>
+<ul>
+  <li>авторизация в системе по логину и хэшированному паролю с разграничением ролей;</li>
+  <li>ведение справочников граждан, сотрудников, тем обращений, подразделений и должностей;</li>
+  <li>реестр обращений с поиском, фильтрацией и контролем просрочки;</li>
+  <li>регистрация обращения, назначение исполнителя и смена статуса с фиксацией в истории;</li>
+  <li>закрытие обращения с регистрацией исходящего ответа;</li>
+  <li>формирование сводных и аналитических отчётов за период с экспортом и печатью;</li>
+  <li>поиск потенциальных дубликатов записей граждан;</li>
+  <li>журналирование действий пользователей в AuditLog;</li>
+  <li>администрирование учётных записей (для роли администратора).</li>
+</ul>
+<p>Для реализации программного продукта использованы среда разработки Microsoft Visual Studio, язык программирования C# (.NET Framework 4.8), технология Windows Forms и СУБД MS SQL Server. Прототип системы успешно прошёл тестирование, что подтверждает его работоспособность и соответствие предъявляемым требованиям.</p>
+<p>Внедрение разработанной системы в деятельность органа местного самоуправления позволит упорядочить учёт обращений, ускорить подготовку отчётности и повысить качество обратной связи с гражданами. Рекомендуется провести опытную эксплуатацию на ограниченном объёме данных с последующим переносом накопленного архива и обучением сотрудников приёмной и канцелярии.</p>
+<p>Таким образом, выполненная работа решает актуальную задачу автоматизации учёта обращений граждан и демонстрирует возможность повышения эффективности документооборота в органах исполнительной власти.</p>
+
+<h1 style="page-break-before: always;">СПИСОК ИСПОЛЬЗОВАННЫХ ИСТОЧНИКОВ</h1>
+<ol style="list-style: decimal; padding-left: 1.25cm; margin: 0.5em 0 1em;">
+  <li style="padding-left: 0; text-indent: 0;">ГОСТ 34.602-2020. Информационные технологии. Комплекс стандартов на автоматизированные системы. Техническое задание на создание автоматизированной системы.</li>
+  <li style="padding-left: 0; text-indent: 0;">ГОСТ 19.201-78. Единая система программной документации. Техническое задание. Требования к содержанию и оформлению.</li>
+  <li style="padding-left: 0; text-indent: 0;">ГОСТ Р 59795-2021. Информационные технологии. Комплекс стандартов на автоматизированные системы. Автоматизированные системы. Требования к содержанию документов.</li>
+  <li style="padding-left: 0; text-indent: 0;">Федеральный закон от 02.05.2006 № 59-ФЗ «О порядке рассмотрения обращений граждан Российской Федерации» (ред. от 04.08.2023).</li>
+  <li style="padding-left: 0; text-indent: 0;">Троельсен, Э. Язык программирования C# 10 и платформа .NET 6 / Э. Троельсен, Ф. Джепикс. – СПб.: Диалектика, 2023. – 1440 с.</li>
+  <li style="padding-left: 0; text-indent: 0;">Нейгел, К. Pro C# 10 with .NET 6: Foundational Principles and Practices in Programming / K. Nagel. – 11th ed. – Berkeley: Apress, 2022. – 1700 p.</li>
+  <li style="padding-left: 0; text-indent: 0;">Документация Microsoft по Windows Forms. URL: https://learn.microsoft.com/ru-ru/dotnet/desktop/winforms/ (дата обращения: 19.05.2026).</li>
+  <li style="padding-left: 0; text-indent: 0;">Документация Microsoft по ADO.NET. URL: https://learn.microsoft.com/ru-ru/dotnet/framework/data/adonet/ (дата обращения: 19.05.2026).</li>
+  <li style="padding-left: 0; text-indent: 0;">Документация Microsoft SQL Server. URL: https://learn.microsoft.com/ru-ru/sql/sql-server/ (дата обращения: 19.05.2026).</li>
+  <li style="padding-left: 0; text-indent: 0;">Официальная документация Microsoft Visual Studio. URL: https://visualstudio.microsoft.com/ru/ (дата обращения: 19.05.2026).</li>
+  <li style="padding-left: 0; text-indent: 0;">Вендров, А. М. Проектирование программного обеспечения экономических информационных систем: учебник. – 2-е изд., перераб. и доп. – М.: Финансы и статистика, 2020. – 544 с.</li>
+  <li style="padding-left: 0; text-indent: 0;">Коннолли, Т. Базы данных. Проектирование, реализация и сопровождение. Теория и практика / Т. Коннолли, К. Бегг. – 3-е изд. – М.: Вильямс, 2021. – 1440 с.</li>
+  <li style="padding-left: 0; text-indent: 0;">Соммервилл, И. Инженерия программного обеспечения / И. Соммервилл. – 10-е изд. – М.: Вильямс, 2021. – 1072 с.</li>
+  <li style="padding-left: 0; text-indent: 0;">Информационные системы в органах государственной власти и местного самоуправления: учеб. пособие / под ред. В. В. Дятлова. – М.: КноРус, 2022. – 320 с.</li>
+  <li style="padding-left: 0; text-indent: 0;">Автоматизация документооборота в органах власти // Информационные технологии в государственном управлении. – 2023. – № 2. – С. 45–52.</li>
+</ol>
+
+<p class="appendix-title">ПРИЛОЖЕНИЕ А<br>Руководство программиста</p>
+
+<h3>А.1 Назначение и условия применения программы</h3>
+<p>Программа «VLADIK» предназначена для автоматизированного учёта обращений граждан в администрацию: регистрации обращений, ведения справочников, контроля сроков, назначения исполнителей, формирования отчётности и журналирования действий пользователей.</p>
+<p>Для работы программного продукта необходим персональный компьютер со следующими характеристиками:</p>
+<ul>
+  <li>процессор с тактовой частотой не менее 2,0 ГГц;</li>
+  <li>оперативная память не менее 4 ГБ (рекомендуется 8 ГБ);</li>
+  <li>свободное место на диске не менее 2 ГБ;</li>
+  <li>операционная система Microsoft Windows 10 или выше;</li>
+  <li>установленная СУБД Microsoft SQL Server (локально или по сети);</li>
+  <li>среда выполнения .NET Framework 4.8.</li>
+</ul>
+
+<h3>А.2 Характеристики программы</h3>
+<p>Программа состоит из исполняемого модуля и вспомогательных сборок:</p>
+<ul>
+  <li><strong>VLADIK.exe</strong> – клиентское приложение (Windows Forms);</li>
+  <li><strong>Infrastructure</strong> – слой доступа к данным (ADO.NET, репозитории, инициализация БД);</li>
+  <li><strong>скрипты db/*.sql</strong> – создание и обновление схемы базы данных ZhukovskyAppealsDb;</li>
+  <li><strong>DatabaseConnection.txt</strong> (опционально) – строка подключения к SQL Server.</li>
+</ul>
+<p>Основные модули интерфейса: авторизация, главное окно, обращения, граждане, сотрудники, темы, отчёты, дашборд, журнал аудита, карточка обращения, дубли, пользователи.</p>
+
+<h3>А.3 Обращение к программе</h3>
+<p>Запуск производится файлом <strong>VLADIK.exe</strong>. При старте выполняется проверка доступности базы данных; при успешной инициализации отображается окно авторизации. После ввода логина и пароля открывается главное окно с набором разделов в соответствии с ролью (ADMIN / STAFF).</p>
+<p>Строка подключения задаётся в порядке приоритета: файл <code>DatabaseConnection.txt</code> рядом с exe → переменная окружения <code>VLADIK_DB_CONNECTION</code> → ключ <code>MainDb</code> в <code>VLADIK.exe.config</code>.</p>
+
+<h3>А.4 Входные и выходные данные</h3>
+<p><strong>Входные данные:</strong> учётные данные пользователя; реквизиты граждан и сотрудников; параметры обращений; критерии поиска и фильтрации; период отчёта; файлы вложений (путь на диске).</p>
+<p><strong>Выходные данные:</strong> записи в таблицах БД; сводные и аналитические отчёты; файлы экспорта CSV, RTF, PDF; записи журнала аудита; печатные формы.</p>
+
+<h3>А.5 Сообщения</h3>
+<p>При запуске и работе программы могут выводиться сообщения: «Неверный логин или пароль»; «Ошибка подключения к базе данных»; предупреждения о незаполненных полях; запрос подтверждения удаления; сообщения об успешном сохранении и экспорте отчёта.</p>
+
+<h3>А.6 Настройка программы</h3>
+<p>Для настройки необходимо: выполнить скрипты <code>db/001_init.sql</code> и при необходимости <code>db/002_upgrade_normalization.sql</code>; скопировать шаблон <code>DatabaseConnection.example.txt</code> в <code>DatabaseConnection.txt</code> и указать параметры сервера; при сетевой установке открыть порт SQL Server и настроить права учётной записи.</p>
+
+<h3>А.7 Проверка программы</h3>
+<p>Проверка включает: вход под учётной записью admin; регистрацию тестового обращения; смену статуса и закрытие с ответом; формирование отчёта за период; просмотр журнала аудита. Результаты интеграционной проверки отражены в п. 2.5 настоящего отчёта.</p>
+
+<p class="appendix-title">ПРИЛОЖЕНИЕ Б<br>Руководство пользователя</p>
+
+<h3>Б.1 Назначение и условия применения программы</h3>
+<p>Программа предназначена для сотрудников приёмной и канцелярии, операторов и администраторов, осуществляющих учёт обращений граждан. Обеспечивает единый реестр обращений, справочники и отчётность.</p>
+
+<h3>Б.2 Выполнение программы</h3>
+<p>При запуске отображается окно авторизации (рисунок Б.1). Введите логин и пароль, нажмите «Войти». При успешной авторизации откроется главное окно (рисунок Б.2).</p>
+<div class="figure-wrap">
+  <div class="screenshot-placeholder">Рисунок Б.1 – Окно «Авторизация»</div>
+  <div class="screenshot-placeholder" style="margin-top:0.6em;">Рисунок Б.2 – Главное окно приложения</div>
+</div>
+
+<p>Слева расположена панель навигации. Пункты меню: «Главное меню» (дашборд), «Обращения», «Граждане», «Сотрудники», «Темы обращений», «Отчёты», «Карточка обращения», «Дубли», «Журнал аудита», «Пользователи» (только для администратора).</p>
+
+<h3>Б.3 Модуль «Обращения»</h3>
+<p>На вкладке «Обращения» отображается реестр (рисунок Б.3). Доступны поле поиска и фильтр по статусу. Для регистрации нового обращения используйте соответствующую команду на панели модуля: укажите гражданина, тему, текст, дату поступления и исполнителя.</p>
+<div class="figure-wrap">
+  <div class="screenshot-placeholder">Рисунок Б.3 – Модуль «Обращения»</div>
+</div>
+
+<h3>Б.4 Модуль «Граждане» и «Сотрудники»</h3>
+<p>Справочники поддерживают добавление, изменение и удаление записей. Перед удалением система запрашивает подтверждение. При отсутствии выбранной строки выводится информационное сообщение.</p>
+
+<h3>Б.5 Модуль «Отчёты»</h3>
+<p>Выберите тип отчёта и период, нажмите «Сформировать». Доступны экспорт в CSV (для Excel), RTF (для Word), PDF и печать сводной ведомости (рисунок Б.4).</p>
+<div class="figure-wrap">
+  <div class="screenshot-placeholder">Рисунок Б.4 – Модуль «Отчёты» с результатом формирования</div>
+</div>
+
+<h3>Б.6 Модуль «Карточка обращения»</h3>
+<p>Откройте обращение из реестра для просмотра реквизитов, назначения исполнителя, смены статуса и закрытия с регистрацией исходящего ответа.</p>
+
+<h3>Б.7 Модуль «Дубли»</h3>
+<p>Выполняется поиск совпадений по телефону, e-mail и паспорту для предотвращения дублирования карточек граждан.</p>
+
+<h3>Б.8 Сообщения оператору</h3>
+<p>Система информирует об ошибках ввода, отсутствии выбранной записи, успешном сохранении данных и завершении экспорта отчёта. Тексты сообщений следует доводить до сведения пользователей при обучении.</p>
+
+<p class="appendix-title">ПРИЛОЖЕНИЕ В<br>Формы отчётности</p>
+
+<h3>Отчёт «Сводка исполнения по статусам»</h3>
+<p>Данный отчёт представляет собой сводную статистику обращений за выбранный промежуток времени, сгруппированную по статусам рассмотрения. В нём указаны следующие данные: наименование статуса (<em>Status</em>), общее количество обращений в данном статусе (<em>TotalCount</em>), количество просроченных обращений, не переведённых в статус «Закрыт» (<em>OverdueCount</em>). Отчёт формируется в модуле «Отчёты» при выборе типа «1. Сводка исполнения по статусам», указании дат «с» и «по» и нажатии кнопки «Сформировать». Результат отображается в таблице на экране и может быть выведен на печать или экспортирован (рисунок В.1).</p>
+<div class="figure-wrap">
+  <div class="screenshot-placeholder">Вставьте скриншот или распечатку отчёта «Сводка исполнения по статусам»</div>
+  <p class="caption"><strong>Рисунок В.1</strong> – Пример отчёта «Сводка исполнения по статусам»</p>
+</div>
+
+<h3>Отчёт «Аналитика по тематикам обращений»</h3>
+<p>Данный отчёт является детализированным анализом распределения обращений по тематикам. Он представляет собой список тем с указанием: наименования темы (<em>TopicName</em>), общего числа обращений (<em>TotalAppeals</em>), среднего срока обработки в днях (<em>AvgProcessingDays</em>), количества просроченных обращений по теме (<em>OverdueCount</em>). Данные упорядочены по убыванию числа обращений. Отчёт позволяет выявить наиболее востребованные направления обращений граждан (рисунок В.2).</p>
+<div class="figure-wrap">
+  <div class="screenshot-placeholder">Вставьте скриншот отчёта «Аналитика по тематикам»</div>
+  <p class="caption"><strong>Рисунок В.2</strong> – Пример отчёта «Аналитика по тематикам обращений»</p>
+</div>
+
+<h3>Отчёт «Нагрузка по отделам»</h3>
+<p>Данный отчёт иллюстрирует распределение нагрузки по структурным подразделениям (отделам) на основании текущих назначений исполнителей. В отчёте указываются: наименование отдела (<em>DepartmentName</em>), общее число обращений (<em>TotalAppeals</em>), число закрытых обращений (<em>ClosedAppeals</em>), число просроченных незакрытых обращений (<em>OverdueAppeals</em>). Это позволяет оценить загруженность подразделений и перераспределить работу при необходимости (рисунок В.3).</p>
+<div class="figure-wrap">
+  <div class="screenshot-placeholder">Вставьте скриншот отчёта «Нагрузка по отделам»</div>
+  <p class="caption"><strong>Рисунок В.3</strong> – Пример отчёта «Нагрузка по отделам»</p>
+</div>
+
+<h3>Отчёт «Детализация просроченных обращений»</h3>
+<p>Данный отчёт представляет собой перечень обращений, по которым истёк контрольный срок (<em>DueDate</em>), а статус не равен «Закрыт». Для каждой записи указываются: идентификатор обращения, ФИО заявителя, тема, даты регистрации и срока, количество дней просрочки (<em>DelayDays</em>), назначенный исполнитель. Отчёт используется для оперативного контроля и приоритизации работы с просроченными обращениями (рисунок В.4).</p>
+<div class="figure-wrap">
+  <div class="screenshot-placeholder">Вставьте скриншот отчёта «Детализация просроченных»</div>
+  <p class="caption"><strong>Рисунок В.4</strong> – Пример отчёта «Детализация просроченных обращений»</p>
+</div>
+
+<h3>Отчёт «Помесячная динамика обращений»</h3>
+<p>Данный отчёт иллюстрирует динамику поступления и исполнения обращений по месяцам выбранного периода. В таблице приводятся: месяц в формате <em>yyyy-MM</em> (<em>PeriodMonth</em>), общее число зарегистрированных обращений (<em>TotalAppeals</em>), число закрытых (<em>ClosedAppeals</em>) и число просроченных незакрытых (<em>OverdueAppeals</em>). На основании этих данных можно построить линейную или столбчатую диаграмму в табличном процессоре для наглядного представления тенденций (рисунок В.5).</p>
+<div class="figure-wrap">
+  <div class="screenshot-placeholder">Вставьте скриншот отчёта «Помесячная динамика» (таблица и при возможности диаграмма в Excel)</div>
+  <p class="caption"><strong>Рисунок В.5</strong> – Пример отчёта «Помесячная динамика обращений»</p>
+</div>
+
+<h3>Отчёт «Журнал регистрации обращений»</h3>
+<p>Данный отчёт представляет собой хронологический журнал обращений за период с полным набором реквизитов: номер обращения, дата поступления, ФИО гражданина, тема, контрольный срок, статус, исполнитель, признак просрочки (<em>IsOverdue</em>). Журнал соответствует регистрационной ведомости и может использоваться для сверки с бумажным документооборотом (рисунок В.6).</p>
+<div class="figure-wrap">
+  <div class="screenshot-placeholder">Вставьте скриншот отчёта «Журнал регистрации обращений»</div>
+  <p class="caption"><strong>Рисунок В.6</strong> – Пример отчёта «Журнал регистрации обращений»</p>
+</div>
+
+<h3>Печатная форма и экспорт отчётности</h3>
+<p>Печатная форма сводной ведомости формируется кнопкой «Печать» в модуле «Отчёты» на основе данных, отображаемых в таблице после нажатия «Сформировать». В заголовке печати указывается наименование организации и тип отчёта. Экспорт в формат, совместимый с Microsoft Excel, выполняется кнопкой «Экспорт Excel» и сохраняет таблицу в файл CSV с разделителем «;» и кодировкой UTF-8 (рисунок В.7). Экспорт в Word выполняется в формат RTF с реквизитами администрации и построчным выводом полей отчёта.</p>
+<div class="figure-wrap">
+  <div class="screenshot-placeholder">Вставьте скриншот: файл CSV/RTF, открытый в Excel или Word, либо окно предпросмотра печати</div>
+  <p class="caption"><strong>Рисунок В.7</strong> – Пример экспорта отчёта в формате, совместимом с Excel (CSV)</p>
+</div>
+
+<p class="appendix-title">ПРИЛОЖЕНИЕ Г<br>Исходный код программы</p>
+
+<p class="no-indent">Ниже приведены листинги основных модулей программного продукта «VLADIK» (язык C#, платформа .NET Framework 4.8).</p>
+
+<p class="no-indent"><strong>Листинг Г.1</strong> – Форма авторизации (<code>VLADIK/Forms/LoginForm.cs</code>)</p>
+<div class="code">using System;
+using System.Windows.Forms;
+using VLADIK.Application;
+
+namespace VLADIK.Forms
+{
+    public sealed class LoginForm : Form
+    {
+        private readonly AuthService _authService;
+        private TextBox _loginBox;
+        private TextBox _passwordBox;
+        public SessionContext Session { get; private set; }
+
+        public LoginForm(AuthService authService)
+        {
+            _authService = authService;
+            InitializeUi();
+        }
+
+        private void InitializeUi()
+        {
+            Text = "Авторизация";
+            Width = 420;
+            Height = 250;
+            StartPosition = FormStartPosition.CenterScreen;
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MaximizeBox = false;
+            MinimizeBox = false;
+
+            var lblLogin = new Label { Left = 28, Top = 30, Width = 140, Text = "Логин" };
+            _loginBox = new TextBox { Left = 28, Top = 52, Width = 350, Text = "admin" };
+
+            var lblPassword = new Label { Left = 28, Top = 92, Width = 140, Text = "Пароль" };
+            _passwordBox = new TextBox { Left = 28, Top = 114, Width = 350, UseSystemPasswordChar = true };
+
+            var button = new Button
+            {
+                Left = 28, Top = 162, Width = 350, Height = 34, Text = "Войти"
+            };
+            button.Click += OnLoginClick;
+
+            Controls.Add(lblLogin);
+            Controls.Add(_loginBox);
+            Controls.Add(lblPassword);
+            Controls.Add(_passwordBox);
+            Controls.Add(button);
+        }
+
+        private void OnLoginClick(object sender, EventArgs e)
+        {
+            var session = _authService.Login(_loginBox.Text.Trim(), _passwordBox.Text);
+            if (session == null)
+            {
+                MessageBox.Show("Неверный логин или пароль.", "Ошибка",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            Session = session;
+            DialogResult = DialogResult.OK;
+            Close();
+        }
+    }
+}</div>
+
+<p class="no-indent"><strong>Листинг Г.2</strong> – Точка входа приложения (<code>VLADIK/Program.cs</code>)</p>
+<div class="code">using System;
+using System.Data.SqlClient;
+using System.Windows.Forms;
+using AppLayer = VLADIK.Application;
+using VLADIK.Forms;
+using VLADIK.Infrastructure;
+
+namespace VLADIK
+{
+    internal static class Program
+    {
+        [STAThread]
+        static void Main()
+        {
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+
+            var factory = new DbConnectionFactory();
+            var hasher = new PasswordHasher();
+            var initializer = new DatabaseInitializer(factory);
+
+            if (!initializer.IsInitialized())
+            {
+                MessageBox.Show(
+                    "База данных не инициализирована. Выполните скрипт db/001_init.sql.",
+                    "Требуется инициализация БД",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            initializer.EnsureExtendedSchema();
+
+            var authRepository = new AuthRepository(factory, hasher);
+            var directories = new DirectoryRepository(factory);
+            var appeals = new AppealRepository(factory);
+            var authService = new AppLayer.AuthService(authRepository);
+            var reportExportService = new AppLayer.ReportExportService();
+
+            directories.EnsureBaseDictionaries();
+            authRepository.EnsureDefaultAdmin();
+
+            using (var loginForm = new LoginForm(authService))
+            {
+                if (loginForm.ShowDialog() != DialogResult.OK) return;
+                Application.Run(new MainForm(loginForm.Session, authRepository,
+                    directories, appeals, reportExportService));
+            }
+        }
+    }
+}</div>
+
+<p class="no-indent"><strong>Листинг Г.3</strong> – Сервис авторизации и проверка учётных данных (<code>Application/Services.cs</code>, <code>Infrastructure/DataAccess.cs</code>)</p>
+<div class="code">public sealed class AuthService
+{
+    private readonly AuthRepository _authRepository;
+    public AuthService(AuthRepository authRepository) { _authRepository = authRepository; }
+
+    public SessionContext Login(string login, string password)
+    {
+        var result = _authRepository.Validate(login, password);
+        if (!result.isSuccess) return null;
+        return new SessionContext { UserId = result.userId, RoleCode = result.roleCode };
+    }
+}
+
+public (bool isSuccess, int userId, string roleCode) Validate(string login, string password)
+{
+    using (var con = _factory.Create())
+    using (var cmd = new SqlCommand(@"
+SELECT TOP(1) u.UserId, u.PasswordHash, u.PasswordSalt, r.Code
+FROM dbo.Users u
+JOIN dbo.UserRoles ur ON ur.UserId = u.UserId
+JOIN dbo.Roles r ON r.RoleId = ur.RoleId
+WHERE u.Login = @Login AND u.IsActive = 1;", con))
+    {
+        cmd.Parameters.AddWithValue("@Login", login);
+        con.Open();
+        using (var reader = cmd.ExecuteReader())
+        {
+            if (!reader.Read()) return (false, 0, string.Empty);
+            var userId = reader.GetInt32(0);
+            var hash = (byte[])reader[1];
+            var salt = (byte[])reader[2];
+            var role = reader.GetString(3);
+            var passwordHash = _hasher.Hash(password, salt);
+            var ok = SlowEquals(hash, passwordHash);
+            return (ok, ok ? userId : 0, ok ? role : string.Empty);
+        }
+    }
+}</div>
+
+<p class="no-indent"><strong>Листинг Г.4</strong> – Главная форма: переключение модулей и загрузка данных (<code>VLADIK/Forms/MainForm.cs</code>, фрагмент)</p>
+<div class="code">private void SwitchModule(string key)
+{
+    foreach (TabPage page in _contentTabs.TabPages)
+    {
+        if (page.Name == key)
+        {
+            _contentTabs.SelectedTab = page;
+            break;
+        }
+    }
+}
+
+private void LoadAll()
+{
+    _citizensGrid.DataSource = _directoryRepository.GetCitizens();
+    _employeesGrid.DataSource = _directoryRepository.GetEmployees();
+    _topicsGrid.DataSource = _directoryRepository.GetTopics();
+    LoadAppeals();
+    BuildSummary(false);
+    LoadAudit();
+    if (_session.IsAdmin) LoadUsers();
+    ApplyGridLocalization();
+    LoadDashboard();
+}
+
+private void LoadAppeals()
+{
+    _appealsRaw = _appealRepository.GetAppeals();
+    _statusFilter.Items.Clear();
+    _statusFilter.Items.Add("Все статусы");
+    foreach (var status in _appealsRaw.AsEnumerable()
+        .Select(r => Convert.ToString(r["Status"])).Distinct().OrderBy(v => v))
+    {
+        _statusFilter.Items.Add(status);
+    }
+    _statusFilter.SelectedIndex = 0;
+    ApplyAppealsFilter();
+}</div>
+
+<p class="no-indent"><strong>Листинг Г.5</strong> – Формирование отчётов в главной форме (<code>VLADIK/Forms/MainForm.cs</code>, фрагмент)</p>
+<div class="code">private void BuildSummary(bool showNoDataHint = true)
+{
+    if (_reportFromDate.Value.Date > _reportToDate.Value.Date)
+    {
+        MessageBox.Show("Дата начала не может быть больше даты окончания.",
+            "Проверка периода", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        return;
+    }
+
+    var option = _reportTypeBox.SelectedItem as ReportOption;
+    _activeReportKey = option?.Key ?? "summary";
+    var from = _reportFromDate.Value.Date;
+    var to = _reportToDate.Value.Date;
+
+    DataTable report;
+    switch (_activeReportKey)
+    {
+        case "topic":
+            report = _appealRepository.GetReportByTopic(from, to);
+            break;
+        case "department":
+            report = _appealRepository.GetReportByDepartment(from, to);
+            break;
+        case "overdue":
+            report = _appealRepository.GetReportOverdueDetailed(from, to);
+            break;
+        case "trend":
+            report = _appealRepository.GetReportMonthlyTrend(from, to);
+            break;
+        case "journal":
+            report = _appealRepository.GetJournal(from, to);
+            break;
+        default:
+            report = _appealRepository.GetExecutionSummary(from, to);
+            break;
+    }
+
+    _reportGrid.DataSource = report;
+    _printReportTable = report.Copy();
+}</div>
+
+<p class="no-indent"><strong>Листинг Г.6</strong> – Экспорт отчётов (<code>VLADIK/Application/Services.cs</code>, фрагмент)</p>
+<div class="code">public string ExportToExcelLikeCsv(DataTable table, string path)
+{
+    using (var writer = new StreamWriter(path, false, Encoding.UTF8))
+    {
+        for (var i = 0; i < table.Columns.Count; i++)
+        {
+            writer.Write(Escape(table.Columns[i].ColumnName));
+            if (i < table.Columns.Count - 1) writer.Write(";");
+        }
+        writer.WriteLine();
+        foreach (DataRow row in table.Rows)
+        {
+            for (var i = 0; i < table.Columns.Count; i++)
+            {
+                writer.Write(Escape(Convert.ToString(row[i])));
+                if (i < table.Columns.Count - 1) writer.Write(";");
+            }
+            writer.WriteLine();
+        }
+    }
+    return path;
+}
+
+public string ExportToWordRtf(DataTable table, string path)
+{
+    var sb = new StringBuilder();
+    sb.Append(@"{\rtf1\ansi\deff0");
+    sb.Append(@"\b Администрация Жуковского муниципального округа\b0\par ");
+    sb.Append(@"\b Сводная ведомость исполнения обращений\b0\par ");
+    // ... вывод строк таблицы ...
+    sb.Append("}");
+    File.WriteAllText(path, sb.ToString(), Encoding.ASCII);
+    return path;
+}</div>
+
+<p class="no-indent"><strong>Листинг Г.7</strong> – SQL-запрос сводки исполнения (<code>VLADIK/Infrastructure/DataAccess.cs</code>, фрагмент)</p>
+<div class="code">public DataTable GetExecutionSummary(DateTime from, DateTime to)
+{
+    using (var con = _factory.Create())
+    using (var da = new SqlDataAdapter(@"
+SELECT s.Name AS Status,
+       COUNT(1) AS TotalCount,
+       SUM(CASE WHEN a.DueDate < CAST(GETDATE() AS DATE)
+                AND s.Code <> N'CLOSED' THEN 1 ELSE 0 END) AS OverdueCount
+FROM dbo.Appeals a
+JOIN dbo.AppealStatuses s ON s.StatusId = a.StatusId
+WHERE a.ReceivedDate BETWEEN @FromDate AND @ToDate
+GROUP BY s.Name
+ORDER BY s.Name;", con))
+    {
+        da.SelectCommand.Parameters.AddWithValue("@FromDate", from.Date);
+        da.SelectCommand.Parameters.AddWithValue("@ToDate", to.Date);
+        var table = new DataTable();
+        da.Fill(table);
+        return table;
+    }
+}</div>
+
+<p class="note">Примечание: для вставки в пояснительную записку в формате титульного листа и рамки ГОСК откройте файл в Microsoft Word (Файл → Открыть), при необходимости перенесите раздел в общий документ и замените подписи к рисункам 2.3.1–2.3.3, 2.5.1–2.5.4 и В.1–В.7 на фактические скриншоты интерфейса и отчётов VLADIK.</p>
+
+</body>
+</html>

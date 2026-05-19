@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using VLADIK.Application;
 
 namespace VLADIK.Forms
 {
@@ -75,6 +76,15 @@ namespace VLADIK.Forms
                 ForeColor = Color.White
             };
             cancel.FlatAppearance.BorderSize = 0;
+            ok.Click += (s, e) =>
+            {
+                if (_role.SelectedItem == null)
+                {
+                    ExceptionUi.ShowWarning(this, "Выберите роль.");
+                    DialogResult = DialogResult.None;
+                }
+            };
+
             buttons.Controls.Add(ok);
             buttons.Controls.Add(cancel);
             layout.Controls.Add(buttons, 0, 2);

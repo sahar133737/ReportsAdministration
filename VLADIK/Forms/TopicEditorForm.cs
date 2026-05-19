@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using VLADIK.Application;
 
 namespace VLADIK.Forms
 {
@@ -41,6 +42,7 @@ namespace VLADIK.Forms
             layout.Controls.Add(new Label { Text = "Название темы", AutoSize = true, Font = new Font("Segoe UI", 9f) }, 0, 0);
             _name.Dock = DockStyle.Fill;
             _name.Font = new Font("Segoe UI", 10f);
+            _name.MaxLength = InputValidators.MaxTopicNameLength;
             layout.Controls.Add(_name, 1, 0);
 
             layout.Controls.Add(new Label { Text = "Срок (дни)", AutoSize = true, Font = new Font("Segoe UI", 9f) }, 0, 1);
@@ -76,7 +78,7 @@ namespace VLADIK.Forms
             {
                 if (string.IsNullOrWhiteSpace(TopicName))
                 {
-                    MessageBox.Show("Введите название темы.", "Проверка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    ExceptionUi.ShowWarning(this, "Введите название темы.");
                     DialogResult = DialogResult.None;
                 }
             };

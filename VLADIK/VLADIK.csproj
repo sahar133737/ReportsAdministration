@@ -57,6 +57,10 @@
     <Compile Include="Domain\Entities.cs" />
     <Compile Include="Infrastructure\DataAccess.cs" />
     <Compile Include="Application\Services.cs" />
+    <Compile Include="Application\HelpTexts.cs" />
+    <Compile Include="Application\GridDataFilter.cs" />
+    <Compile Include="Application\ExceptionUi.cs" />
+    <Compile Include="Application\InputValidators.cs" />
     <Compile Include="Forms\LoginForm.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -88,6 +92,9 @@
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\PromptDialog.cs" />
+    <Compile Include="Forms\HelpForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Properties\AssemblyInfo.cs" />
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>

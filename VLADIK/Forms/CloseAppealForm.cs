@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using VLADIK.Application;
 
 namespace VLADIK.Forms
 {
@@ -39,9 +40,11 @@ namespace VLADIK.Forms
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 70f));
 
             layout.Controls.Add(new Label { Text = "Номер ответа (необязательно)", AutoSize = true }, 0, 0);
+            _responseNumber.MaxLength = InputValidators.MaxResponseNumberLength;
             layout.Controls.Add(_responseNumber, 1, 0);
 
             _responseText.Multiline = true;
+            _responseText.MaxLength = InputValidators.MaxResponseTextLength;
             _responseText.ScrollBars = ScrollBars.Vertical;
             _responseText.Height = 220;
             layout.Controls.Add(new Label { Text = "Текст ответа", AutoSize = true }, 0, 1);
@@ -76,7 +79,7 @@ namespace VLADIK.Forms
             {
                 if (string.IsNullOrWhiteSpace(ResponseText))
                 {
-                    MessageBox.Show("Введите текст ответа.", "Проверка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    ExceptionUi.ShowWarning(this, "Введите текст ответа.");
                     DialogResult = DialogResult.None;
                 }
             };

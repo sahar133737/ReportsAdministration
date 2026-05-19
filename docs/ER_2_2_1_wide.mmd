@@ -1,0 +1,61 @@
+%%{init: {'flowchart': {'nodeSpacing': 28, 'rankSpacing': 22, 'padding': 12, 'useMaxWidth': false}}}%%
+flowchart LR
+  subgraph C1["Справочники"]
+    direction TB
+    Roles["<b>Roles</b><br/>────────────<br/><b>#</b> RoleId PK<br/>Code UK<br/>Name"]
+    Departments["<b>Departments</b><br/>────────────<br/><b>#</b> DepartmentId PK<br/>Name UK"]
+    Positions["<b>Positions</b><br/>────────────<br/><b>#</b> PositionId PK<br/>Name UK"]
+  end
+
+  subgraph C2["Пользователи и сотрудники"]
+    direction TB
+    Users["<b>Users</b><br/>────────────<br/><b>#</b> UserId PK<br/>Login UK<br/>PasswordHash, PasswordSalt<br/>IsActive, CreatedAt"]
+    UserRoles["<b>UserRoles</b><br/>────────────<br/><b># *</b> UserId FK→Users<br/><b># *</b> RoleId FK→Roles"]
+    Employees["<b>Employees</b><br/>────────────<br/><b>#</b> EmployeeId PK<br/><b>*</b> DepartmentId FK<br/><b>*</b> PositionId FK<br/>ФИО, FullName<br/>WorkPhone, Email<br/><b>*</b> UserId FK, IsActive"]
+  end
+
+  subgraph C3["Заявители и классификаторы"]
+    direction TB
+    Citizens["<b>Citizens</b><br/>────────────<br/><b>#</b> CitizenId PK<br/>ФИО, FullName<br/>Address, Phone, Email<br/>BirthDate, PassportNumber<br/>CreatedAt"]
+    AppealTopics["<b>AppealTopics</b><br/>────────────<br/><b>#</b> TopicId PK<br/>Name UK<br/>DefaultDueDays"]
+    AppealStatuses["<b>AppealStatuses</b><br/>────────────<br/><b>#</b> StatusId PK<br/>Code UK, Name"]
+  end
+
+  subgraph C4["Ядро"]
+    direction TB
+    Appeals["<b>Appeals</b><br/>────────────<br/><b>#</b> AppealId PK<br/><b>*</b> CitizenId FK<br/><b>*</b> TopicId FK<br/>Description<br/>ReceivedDate, DueDate<br/><b>*</b> StatusId FK<br/><b>*</b> CreatedByUserId FK→Users<br/>CreatedAt, UpdatedAt<br/>RegistrationNumber, Channel, PriorityCode"]
+  end
+
+  subgraph C5["Обращение: детали"]
+    direction TB
+    AppealAssignments["<b>AppealAssignments</b><br/>────────────<br/><b>#</b> AssignmentId PK<br/><b>*</b> AppealId FK<br/><b>*</b> EmployeeId FK<br/><b>*</b> AssignedByUserId FK→Users<br/>AssignedAt, IsCurrent"]
+    AppealStatusHistory["<b>AppealStatusHistory</b><br/>────────────<br/><b>#</b> HistoryId PK<br/><b>*</b> AppealId FK<br/><b>*</b> StatusId FK<br/><b>*</b> ChangedByUserId FK→Users<br/>ChangedAt, Comment"]
+    OutgoingResponses["<b>OutgoingResponses</b> <i>1:1</i><br/>────────────<br/><b>#</b> ResponseId PK<br/><b>*</b> AppealId FK UK<br/>ResponseNumber, ResponseDate<br/>ResponseText<br/><b>*</b> SignedByEmployeeId FK"]
+    Attachments["<b>Attachments</b><br/>────────────<br/><b>#</b> AttachmentId PK<br/><b>*</b> AppealId FK<br/>FileName, FilePath<br/>UploadedAt"]
+    AuditLog["<b>AuditLog</b><br/>────────────<br/><b>#</b> AuditId PK<br/><b>*</b> UserId FK NULL<br/>ActionType, EntityName<br/>EntityId, Details, CreatedAt"]
+  end
+
+  Roles -->|1:M| UserRoles
+  Users -->|1:M| UserRoles
+  Users -->|1:M| Employees
+  Departments -->|1:M| Employees
+  Positions -->|1:M| Employees
+
+  Citizens -->|1:M| Appeals
+  AppealTopics -->|1:M| Appeals
+  AppealStatuses -->|1:M| Appeals
+  Users -->|1:M| Appeals
+
+  Appeals -->|1:M| AppealAssignments
+  Employees -->|1:M| AppealAssignments
+  Users -->|1:M| AppealAssignments
+
+  Appeals -->|1:M| AppealStatusHistory
+  AppealStatuses -->|1:M| AppealStatusHistory
+  Users -->|1:M| AppealStatusHistory
+
+  Appeals -->|1:1| OutgoingResponses
+  Employees -->|1:M| OutgoingResponses
+
+  Appeals -->|1:M| Attachments
+  Users -->|1:M| AuditLog

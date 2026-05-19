@@ -15,6 +15,18 @@ namespace VLADIK.Forms
         {
             _authService = authService;
             InitializeUi();
+            KeyPreview = true;
+        }
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == Keys.F1)
+            {
+                HelpForm.ShowForModule(this, HelpTexts.KeyLogin, isAdmin: false);
+                return true;
+            }
+
+            return base.ProcessCmdKey(ref msg, keyData);
         }
 
         private void InitializeUi()
@@ -30,9 +42,10 @@ namespace VLADIK.Forms
 
             var lblLogin = new Label { Left = 28, Top = 30, Width = 140, Text = "Логин", Font = new System.Drawing.Font("Segoe UI", 9f) };
             _loginBox = new TextBox { Left = 28, Top = 52, Width = 350, Text = "admin", Font = new System.Drawing.Font("Segoe UI", 10f) };
+            InputValidators.ConfigureLoginTextBox(_loginBox);
 
             var lblPassword = new Label { Left = 28, Top = 92, Width = 140, Text = "Пароль", Font = new System.Drawing.Font("Segoe UI", 9f) };
-            _passwordBox = new TextBox { Left = 28, Top = 114, Width = 350, UseSystemPasswordChar = true, Text = "admin123", Font = new System.Drawing.Font("Segoe UI", 10f) };
+            _passwordBox = new TextBox { Left = 28, Top = 114, Width = 350, UseSystemPasswordChar = true, Text = "admin123", Font = new System.Drawing.Font("Segoe UI", 10f), MaxLength = InputValidators.MaxPasswordLength };
 
             var button = new Button
             {
@@ -53,20 +66,56 @@ namespace VLADIK.Forms
             Controls.Add(lblPassword);
             Controls.Add(_passwordBox);
             Controls.Add(button);
+
+            var helpLink = new LinkLabel
+            {
+                Left = 28,
+                Top = 200,
+                Width = 350,
+                Text = "Справка (F1)",
+                LinkColor = System.Drawing.Color.FromArgb(59, 130, 246),
+                ActiveLinkColor = System.Drawing.Color.FromArgb(37, 99, 235),
+                VisitedLinkColor = System.Drawing.Color.FromArgb(59, 130, 246)
+            };
+            helpLink.LinkClicked += (s, e) => HelpForm.ShowForModule(this, HelpTexts.KeyLogin, false);
+            Controls.Add(helpLink);
+            Height = 270;
+
+            AcceptButton = button;
         }
 
         private void OnLoginClick(object sender, EventArgs e)
         {
-            var session = _authService.Login(_loginBox.Text.Trim(), _passwordBox.Text);
-            if (session == null)
+            var login = _loginBox.Text.Trim();
+            if (!InputValidators.ValidateLogin(login, out var loginError))
             {
-                MessageBox.Show("Неверный логин или пароль.", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                ExceptionUi.ShowWarning(this, loginError, "Авторизация");
+                _loginBox.Focus();
                 return;
             }
 
-            Session = session;
-            DialogResult = DialogResult.OK;
-            Close();
+            if (string.IsNullOrEmpty(_passwordBox.Text))
+            {
+                ExceptionUi.ShowWarning(this, "Введите пароль.", "Авторизация");
+                _passwordBox.Focus();
+                return;
+            }
+
+            ExceptionUi.Execute(this, () =>
+            {
+                var session = _authService.Login(login, _passwordBox.Text);
+                if (session == null)
+                {
+                    ExceptionUi.ShowWarning(this, "Неверный логин или пароль.", "Авторизация");
+                    _passwordBox.Clear();
+                    _passwordBox.Focus();
+                    return;
+                }
+
+                Session = session;
+                DialogResult = DialogResult.OK;
+                Close();
+            }, "Ошибка авторизации");
         }
     }
 }

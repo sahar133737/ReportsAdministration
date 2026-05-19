@@ -1,8 +1,8 @@
 using System;
 using System.Data;
 using System.Drawing;
-using System.Text.RegularExpressions;
 using System.Windows.Forms;
+using VLADIK.Application;
 
 namespace VLADIK.Forms
 {
@@ -13,15 +13,32 @@ namespace VLADIK.Forms
         private readonly TextBox _middleName = new TextBox();
         private readonly ComboBox _department = new ComboBox();
         private readonly ComboBox _position = new ComboBox();
-        private readonly MaskedTextBox _phone = new MaskedTextBox("+7 (000) 000-00-00");
+        private readonly MaskedTextBox _phone = new MaskedTextBox();
         private readonly TextBox _email = new TextBox();
 
         public string LastName => _lastName.Text.Trim();
         public string FirstName => _firstName.Text.Trim();
         public string MiddleName => _middleName.Text.Trim();
-        public int DepartmentId => Convert.ToInt32(_department.SelectedValue);
-        public int PositionId => Convert.ToInt32(_position.SelectedValue);
-        public string WorkPhone => _phone.Text.Trim();
+
+        public int DepartmentId
+        {
+            get
+            {
+                InputValidators.TryGetComboInt(_department, out var id, out _);
+                return id;
+            }
+        }
+
+        public int PositionId
+        {
+            get
+            {
+                InputValidators.TryGetComboInt(_position, out var id, out _);
+                return id;
+            }
+        }
+
+        public string WorkPhone => InputValidators.NormalizePhone(_phone.Text);
         public string Email => _email.Text.Trim();
 
         public EmployeeEditorForm(DataTable departments, DataTable positions)
@@ -42,30 +59,54 @@ namespace VLADIK.Forms
             _lastName.Text = lastName;
             _firstName.Text = firstName;
             _middleName.Text = middleName;
-            _department.SelectedValue = departmentId;
-            _position.SelectedValue = positionId;
-            _phone.Text = workPhone;
+            try
+            {
+                _department.SelectedValue = departmentId;
+            }
+            catch
+            {
+                if (_department.Items.Count > 0) _department.SelectedIndex = 0;
+            }
+
+            try
+            {
+                _position.SelectedValue = positionId;
+            }
+            catch
+            {
+                if (_position.Items.Count > 0) _position.SelectedIndex = 0;
+            }
+
+            if (!string.IsNullOrWhiteSpace(workPhone)) _phone.Text = workPhone;
             _email.Text = email;
         }
 
         private void InitializeUi(DataTable departments, DataTable positions)
         {
+            InputValidators.ConfigurePersonNameTextBox(_lastName);
+            InputValidators.ConfigurePersonNameTextBox(_firstName);
+            InputValidators.ConfigurePersonNameTextBox(_middleName);
+            InputValidators.ConfigureEmailTextBox(_email);
+            InputValidators.ConfigurePhoneMask(_phone);
+
             var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 8, Padding = new Padding(16) };
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 35f));
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 65f));
-            AddField(layout, "Фамилия", _lastName, 0);
-            AddField(layout, "Имя", _firstName, 1);
+            AddField(layout, "Фамилия *", _lastName, 0);
+            AddField(layout, "Имя *", _firstName, 1);
             AddField(layout, "Отчество", _middleName, 2);
 
             _department.DataSource = departments;
             _department.DisplayMember = "Name";
             _department.ValueMember = "DepartmentId";
-            AddField(layout, "Отдел", _department, 3);
+            _department.DropDownStyle = ComboBoxStyle.DropDownList;
+            AddField(layout, "Отдел *", _department, 3);
 
             _position.DataSource = positions;
             _position.DisplayMember = "Name";
             _position.ValueMember = "PositionId";
-            AddField(layout, "Должность", _position, 4);
+            _position.DropDownStyle = ComboBoxStyle.DropDownList;
+            AddField(layout, "Должность *", _position, 4);
             AddField(layout, "Рабочий телефон", _phone, 5);
             AddField(layout, "Email", _email, 6);
 
@@ -87,14 +128,35 @@ namespace VLADIK.Forms
         {
             if (string.IsNullOrWhiteSpace(LastName) || string.IsNullOrWhiteSpace(FirstName))
             {
-                MessageBox.Show("Заполните фамилию и имя.", "Проверка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                ExceptionUi.ShowWarning(this, "Заполните фамилию и имя.");
                 DialogResult = DialogResult.None;
                 return;
             }
 
-            if (!string.IsNullOrWhiteSpace(Email) && !Regex.IsMatch(Email, @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
+            if (!InputValidators.TryGetComboInt(_department, out _, out var deptError))
             {
-                MessageBox.Show("Некорректный email.", "Проверка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                ExceptionUi.ShowWarning(this, deptError ?? "Выберите отдел.");
+                DialogResult = DialogResult.None;
+                return;
+            }
+
+            if (!InputValidators.TryGetComboInt(_position, out _, out var posError))
+            {
+                ExceptionUi.ShowWarning(this, posError ?? "Выберите должность.");
+                DialogResult = DialogResult.None;
+                return;
+            }
+
+            if (!InputValidators.ValidatePhoneOptional(_phone, out var phoneError))
+            {
+                ExceptionUi.ShowWarning(this, phoneError);
+                DialogResult = DialogResult.None;
+                return;
+            }
+
+            if (!InputValidators.ValidateEmailOptional(Email, out var emailError))
+            {
+                ExceptionUi.ShowWarning(this, emailError);
                 DialogResult = DialogResult.None;
             }
         }

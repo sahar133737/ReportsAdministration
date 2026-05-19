@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using VLADIK.Application;
 
 namespace VLADIK.Forms
 {
@@ -44,6 +45,7 @@ namespace VLADIK.Forms
             _login.Dock = DockStyle.Fill;
             _login.Font = new Font("Segoe UI", 10f);
             _login.Text = "operator";
+            InputValidators.ConfigureLoginTextBox(_login);
             layout.Controls.Add(_login, 1, 0);
 
             layout.Controls.Add(new Label { Text = "Пароль", AutoSize = true, Font = new Font("Segoe UI", 9f) }, 0, 1);
@@ -51,6 +53,7 @@ namespace VLADIK.Forms
             _password.Font = new Font("Segoe UI", 10f);
             _password.UseSystemPasswordChar = true;
             _password.Text = "operator123";
+            _password.MaxLength = InputValidators.MaxPasswordLength;
             layout.Controls.Add(_password, 1, 1);
 
             layout.Controls.Add(new Label { Text = "Роль", AutoSize = true, Font = new Font("Segoe UI", 9f) }, 0, 2);
@@ -88,23 +91,22 @@ namespace VLADIK.Forms
 
             save.Click += (s, e) =>
             {
-                if (string.IsNullOrWhiteSpace(Login))
+                if (!InputValidators.ValidateLogin(Login, out var loginError))
                 {
-                    MessageBox.Show("Введите логин.", "Проверка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    ExceptionUi.ShowWarning(this, loginError);
                     DialogResult = DialogResult.None;
                     return;
                 }
-                if (string.IsNullOrWhiteSpace(Password) || Password.Length < 4)
+                if (!InputValidators.ValidatePassword(Password, out var passwordError))
                 {
-                    MessageBox.Show("Введите пароль (минимум 4 символа).", "Проверка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    ExceptionUi.ShowWarning(this, passwordError);
                     DialogResult = DialogResult.None;
                     return;
                 }
                 if (_role.SelectedItem == null)
                 {
-                    MessageBox.Show("Выберите роль.", "Проверка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    ExceptionUi.ShowWarning(this, "Выберите роль.");
                     DialogResult = DialogResult.None;
-                    return;
                 }
             };
 

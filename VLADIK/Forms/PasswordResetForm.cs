@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using VLADIK.Application;
 
 namespace VLADIK.Forms
 {
@@ -33,6 +34,7 @@ namespace VLADIK.Forms
             _newPassword.Dock = DockStyle.Fill;
             _newPassword.UseSystemPasswordChar = true;
             _newPassword.Font = new Font("Segoe UI", 10f);
+            _newPassword.MaxLength = InputValidators.MaxPasswordLength;
             layout.Controls.Add(_newPassword, 1, 0);
 
             var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft };
@@ -67,9 +69,9 @@ namespace VLADIK.Forms
 
             ok.Click += (s, e) =>
             {
-                if (string.IsNullOrWhiteSpace(_newPassword.Text) || _newPassword.Text.Length < 4)
+                if (!InputValidators.ValidatePassword(_newPassword.Text, out var error))
                 {
-                    MessageBox.Show("Пароль должен быть минимум 4 символа.", "Проверка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    ExceptionUi.ShowWarning(this, error);
                     DialogResult = DialogResult.None;
                 }
             };

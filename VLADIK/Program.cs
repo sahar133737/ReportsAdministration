@@ -17,6 +17,7 @@ namespace VLADIK
         {
             System.Windows.Forms.Application.EnableVisualStyles();
             System.Windows.Forms.Application.SetCompatibleTextRenderingDefault(false);
+            AppLayer.ExceptionUi.RegisterGlobalHandlers();
 
             var factory = new DbConnectionFactory();
             var hasher = new PasswordHasher();
@@ -59,7 +60,7 @@ namespace VLADIK
                 var suffix = ex is SqlException
                     ? "\n\nПроверьте строку подключения (файл DatabaseConnection.txt рядом с exe, переменная VLADIK_DB_CONNECTION или App.config), доступность сервера и настройки TCP/брандмауэра."
                     : string.Empty;
-                MessageBox.Show($"Ошибка запуска приложения:\n{ex.Message}{suffix}", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show($"Ошибка запуска приложения:\n{AppLayer.ExceptionUi.FormatMessage(ex)}{suffix}", "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
     }
